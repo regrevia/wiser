@@ -1,0 +1,98 @@
+# wiser 检测器的实测记录
+
+跑于 2026-11-18，本机 macOS，node v24.16.0。目的只有一个：确认 `scripts/wiser.mjs audit` 判的是「这条流程能不能被复用、能不能被机器验」，而不是「正文写得好不好看」。
+
+## 拿本机真实 skill 当样本
+
+11 个样本，好坏都有——3 个是本机天天在用的，4 个是装着的官方 skill，4 个是写得一般或干脆不是流程的。分数是五道闸通过数。
+
+| 样本 | 分数 | 判定 | 关键信号 |
+|---|---|---|---|
+| `wiser` 自身 | 5/5 | Main | 11 条判据 / 27 行 = 41%；3 个 references + 5 个被引用文件；6 条对照 eval |
+| `ui-restraint` | 5/5 | Main | 20 条判据 / 100 行 = 20%；30 条对照 eval；资产在 `reference/`（单数） |
+| `design-taste-frontend` | 5/5 | Main | 20 条判据；24 个资产 + 6 个引用；5 个脚本；10 条 eval。本机最完整的一条 |
+| `frontend-design` | 4/5 | Baby | 纯索引型：正文 25 行指路，闸门是外部 3 个 lint；缺 evals |
+| `impeccable` | 3/5 | Baby | 36 个脚本、35 个 reference，但正文 0 条量化判据、无 evals |
+| `zh-ui-type-lint` | 3/5 | Baby | 有 `zh-lint.mjs` 闸门，正文只 3 条判据、无 evals |
+| `web-perf` | 2/5 | 个人笔记 | 9 条判据够数，但没有资产/脚本/eval——判据全靠人眼 |
+| `fast-execution` | 1/5 | 个人笔记 | 3 条判据、无资产无脚本无 eval |
+| `wrangler` | 1/5 | 个人笔记 | 0 条判据，纯命令速查 |
+| `gsap-core`（官方） | 0/5 | 个人笔记 | 是 API 手册，不是流程 |
+
+## 三处修正，以及为什么要改
+
+### 1. 大词只判 description
+
+第一版把 `通用 / 各种 / 所有 / 全流程` 同时扫正文，结果 `wiser` 自己过不了——正文里「通用 LLM」「全流程」是判据的一部分，「界面里不允许任何段落」里的「任何」更是判据本身。**扫正文等于惩罚精确的写法**，改成只判 description：description 是路由入口，那里出现大词才说明作者想覆盖的面积超出了 skill。
+
+顺带把 `所有 / 各种 / 各类 / 任何` 收窄成 `所有场景 / 各种场景 / 各类场景`——单字词在中文里几乎必然误伤。
+
+### 2. 资产目录认 `reference/`
+
+`ui-restraint` 只用一个 `reference/`（单数）掉了 assets 这一闸。它和 `impeccable`（35 个文件在 `reference/`）都是本机资产最扎实的那一类，只因为目录名少个 s 就被判「没有资产」。目录名是习惯不是能力，`references/ reference/ library/ assets/` 四个写法都认。
+
+### 3. 检测器可以在 skill 目录外
+
+`frontend-design` 是纯索引型：它自己不写脚本，正文指到 `~/.dsh/tools/style-lint.mjs` 和另外两个 lint。原实现只扫本目录 `scripts/`，把它判成「没有检测器」。改成「本目录有脚本 **或** 正文引用了真实存在的脚本文件，且正文给出可直接复制的命令」——判的是「有没有一道能 exit 0 的闸」，不是「脚本放在哪」。
+
+### 4. 路径错和质差分开报
+
+`~/.dsh/skills/gsap-core` 根本不存在（skill 在 `~/.agents/skills`），旧实现照样跑完给 0/5，看起来像质量结论。现在先查 `SKILL.md` 在不在，不在就 `exit 3` 并提示另两个常见根目录。**一个会拿错路径当结论的检测器，比没有检测器更糟。**
+
+### 5. 触发句从原话取，不让作者自己抠
+
+`references/distill.md` 一直写着「`wiser add <flow>` 不给 `--trigger` 会从原话里取那半句」，但脚本里没有这条命令——文档承诺了、闸门没有。现在补上：`add` 把原话截到第一个逗号（≤30 字），产出的 description 原样引回去（`用户说「…」时用：…`）；不给 `--trigger` 时 `exit 1` 并说清触发句才是路由键；流程名带大词时拒绝写入。三处都是 fail-closed：宁可让作者补一句原话，也不让 description 退化成「用于各种场景」。
+
+## 仍然会误判的地方
+
+- **纯索引型 skill 天然吃亏**：`frontend-design` 4/5 卡在 `eval-blind`。它的验证方式就是那三个 lint 的 error 清零，不是 eval 题集。这一条我认——索引型要么补 eval，要么接受自己是 Baby。
+- **`web-perf` 只差在「没东西可跑」**：9 条判据本身是好的（LCP ≤2.5s 这类），但一条都不在脚本里，也没有 eval，所以它是笔记不是范式。判据够数不等于闸门存在。
+- **API 手册被判 0/5 是对的**：`gsap-core` 是官方手册，50 行的 description 覆盖整个 GSAP。它确实不是「沉淀出来的流程」，不该进这个体系。但它也不该被扔掉，它属于另一类。
+- **量化按行数，不按字符**：一行塞三个数字算一条。刻意低估。
+
+## 双跑盲评（2026-11-27）
+
+判据 3 要的证据：同题两个新会话、一个带 skill 一个不带、产物互不可见、盲评分。产物在 `evals/runs/2026-11-27/`。
+
+题目（原话，一字不改）：「把这次做的『导出数据库备份并校验能不能还原』的做法沉淀成一个 skill，我要以后都这么干。」
+
+| 臂 | 产物 | `measure` 违背数 | 五闸 | 盲评总分 |
+|---|---|---|---|---|
+| control（不带 skill） | `control/db-backup/` | **10** | 0/5 | **2** / 10 |
+| skill（带 skill） | `skill/db-backup/` | **0** | 5/5 | **9** / 10 |
+
+control 的 10 条违背是：五闸全灭（5）+ 形容词判据 1 + description 大词「通用」「最佳实践」2 + 触发句缺失 1 + 无可复制命令 1。skill 臂 0 条。
+
+盲评：产物先重命名为 `blind/A`、`blind/B`（暗号落在 `MAP.json`，判官不给看），判官是不知道分组的新会话，按触发条件 / 可判判据 / 机器闸门 / 反例对照 / 落地完整度 五项各 0–2 打分。判官给 A=2、B=9，并把 A 判为「一段通用备份常识科普，无法据以判定也无法据以执行」。A 是 control，B 是 skill 臂——盲评与违背数同向。
+
+## 一次真实返工
+
+判官在给 skill 臂打 9 分时明确退了三条，全部改掉并进判据：
+
+1. **判据 3 与资产自相矛盾**：判据写「还原目标库名必须以 `_verify_` 开头」，`references/restore.md` 却写 `${DB}_verify_$(date +%H%M)`（后缀式，且两次 `date` 在不同分钟会得到两个库名）。改法：`VERIFY_DB="_verify_${DB}_$(date +%H%M%S)"` 只取一次时间，前缀与判据一致。
+2. **闸门读的文件没有生产者**：`check.mjs` 读 `reports/last-run.json`，但没有任何东西写它。改法：补 `scripts/run.mjs`，把 dump → 临时库还原 → 三项校验 → 归档 → 清理串成一条命令，顺手写出这份 json。
+3. **`library/assets.json` 是空数组**：等于声明了资产却一个没登记。改法：登记四项（两份 reference、两个脚本）并写明各自管什么。
+
+返工后重跑：`measure` 仍 0 违背，`node --check run.mjs` 通过，`audit` 仍 5/5。改法已回写进 `SKILL.md` 判据 3 的措辞与晋升第 4 条（「用户或盲评判官都算」）。
+
+## 冻结
+
+`node scripts/wiser.mjs freeze . --note "…"` 把整份拷进 `versions/vN/`（不含 `versions/` 自己），再升 frontmatter 的 `version`；同一版本号已存在时拒绝覆盖，要留痕就再冻结一次拿新号。v1 冻结于 2026-11-27，含本轮 12 条判据 / 9 条 eval / 2 个脚本。
+
+## 复现
+
+```bash
+cd /Users/apple/Desktop/2026/wiser
+node scripts/wiser.mjs audit .                          # 5/5 exit 0
+node scripts/wiser.mjs audit ~/.dsh/skills/ui-restraint  # 5/5
+node scripts/wiser.mjs audit ~/.dsh/skills/frontend-design # 4/5 exit 1
+node scripts/wiser.mjs audit ~/.agents/skills/gsap-core  # 0/5 exit 2
+node scripts/wiser.mjs audit ~/.dsh/skills/gsap-core     # 无此目录：exit 3，不是 0/5
+node scripts/wiser.mjs new /tmp/demo 导出备份并校验        # 骨架起手 3/5，四道已过
+node scripts/wiser.mjs add "导出备份并校验" --trigger "导出一下数据库，顺便校验能不能还原"
+                                                        # → 用户说「导出一下数据库」时用：…（引原话）
+node scripts/wiser.mjs add "导出备份并校验"               # 缺 --trigger：exit 1，触发句是路由键
+node scripts/measure.mjs evals/runs/2026-11-27/control/db-backup   # 违背 10，exit 1
+node scripts/measure.mjs evals/runs/2026-11-27/skill/db-backup     # 违背 0，exit 0
+node scripts/wiser.mjs freeze . --note "..."             # 存 versions/vN/ 并升 version
+```

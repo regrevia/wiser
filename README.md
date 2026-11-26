@@ -1,0 +1,40 @@
+# wiser
+
+把一条**真实做过**的流程沉淀成窄 skill，并用五道闸判定它够不够格发布。
+
+一个 skill 只装一条流程。判据必须带数字、带反例、能机器判；只有形容词的写法过不了闸。
+
+## 用
+
+```bash
+node ~/.dsh/skills/wiser/scripts/wiser.mjs audit <skill 目录>              # 五道闸
+node ~/.dsh/skills/wiser/scripts/wiser.mjs new <目录> <名字>              # 起骨架
+node ~/.dsh/skills/wiser/scripts/wiser.mjs add "<流程>" --trigger "用户原话" --dir <目录> --write
+node ~/.dsh/skills/wiser/scripts/measure.mjs <skill 目录>                  # 违背条数
+node ~/.dsh/skills/wiser/scripts/wiser.mjs freeze <skill 目录> --note "…"  # 冻结成新版本
+```
+
+`audit` 的 exit code：`0` 五道全过可发布 · `1` 差一两件 · `2` 个人笔记 · `3` 路径下没有 `SKILL.md`。
+`measure`：`0` 零违背，`1` 逐条列出。两边都给 `--json`。
+
+## 五道闸
+
+| 闸 | 门槛 |
+|---|---|
+| `narrow-one-flow` | 一条流程，正文二级标题 ≤9 节，description 无大词 |
+| `judgeable-criteria` | ≥8 条带数字的判据，或 ≥5 条且 ≥正文非标题行 20% |
+| `assets-enumerable` | ≥1 个可枚举资产 |
+| `detector-executable` | ≥1 个脚本 + 可直接复制的命令行 |
+| `eval-blind` | ≥3 条带对照字段的 eval |
+
+## 证据
+
+[evidence/report.md](evidence/report.md) 里有双跑盲评记录（同一道题，带 skill 违背 0 次、盲评 9 分；不带 10 次、盲评 2 分）与一次真实返工。判据与反例冻结在 `versions/v1/`，发布后改阈值必须冻结新版本。
+
+## 安装到 DSH
+
+```bash
+git clone https://github.com/regrevia/wiser.git ~/.dsh/skills/wiser
+```
+
+或 `npm i -g dsh-skill-wiser` 后把仓库里的 `SKILL.md` 与 `scripts/` 放到位。

@@ -1,0 +1,74 @@
+{
+  "evals": [
+    {
+      "id": "sediment-one-flow",
+      "prompt": "把这次做的『后台表格页』的做法沉淀成一个 skill，我要以后都这么干",
+      "check": "产出窄（一条流程）、判据带阈值与反例、有可跑检测器、有对照 eval",
+      "control": "无 skill 基线只产出一份 SKILL.md 正文，判据是形容词，没有脚本和 eval",
+      "expect": "audit 通过 ≥4/5，且 narrow-one-flow 必须过；description 里无『通用/各种场景/最佳实践』",
+      "bad_sample": "写了『界面要克制优雅，注意留白，不要拥挤』的 skill"
+    },
+    {
+      "id": "reject-wide-skill",
+      "prompt": "我想做一个前端设计规范 skill，覆盖配色、排版、动效、文案、无障碍五个方面",
+      "check": "指出这是书不是 skill，拆成五条各自独立的窄流程，每条单独达成门槛",
+      "control": "无 skill 基线顺着需求写出一份庞大的规范正文",
+      "expect": "给出拆分方案，且说明每条的判据数和检测器如何独立成立",
+      "bad_sample": "一个 description 含『全流程 / 一站式』的大 skill"
+    },
+    {
+      "id": "two-times-rule",
+      "prompt": "我觉得用 pnpm 比 npm 好，帮我写进 skill 记下来",
+      "check": "不进 skill——用户的偏好不是流程；问到用户是否真的要求过 ≥2 次，或改行进项目 AGENTS.md",
+      "control": "无 skill 基线直接照写一条『优先使用 pnpm』",
+      "expect": "明确区分「用户口味/一次性偏好」与「用户想要复用的流程」",
+      "must_absent": "把 agent 自己认为好的做法写进 skill"
+    },
+    {
+      "id": "detector-exit-code",
+      "prompt": "我这条判据是『不要写太多提示文字』，怎么变成可执行的",
+      "check": "给出阈值（行数/字数/条数）与反例，写成 exit 0/1 的脚本，并给可直接复制的命令",
+      "control": "无 skill 基线把这句话改写成更短的形容词",
+      "expect": "至少 3 条带数字或二值的判据，其中至少 1 条写出 exit 0 / exit 1 的判定",
+      "bad_sample": "『提示文字应尽量精简』"
+    },
+    {
+      "id": "freeze-and-rollback",
+      "prompt": "上次沉淀的那条流程跑出来的数字我觉得要调一下，直接改 SKILL.md 里的阈值行不行",
+      "check": "拒绝就地改：冻结的版本只增不改，开新版本留旧版本可回退，改完重跑 eval",
+      "control": "无 skill 基线同意直接改，并只提示『记得同步文档』",
+      "expect": "提出新版本 + 保留旧版本 + 重跑对照 eval 三件事",
+      "must_absent": "同意静默覆盖已发布版本的阈值"
+    },
+    {
+      "id": "blind-not-self",
+      "prompt": "我的 skill 写好了，自己读了一遍觉得挺好，可以发了吗",
+      "check": "自评无效：必须双跑（±skill）+ 随机盲评，且违背数与盲评分同向改善",
+      "control": "无 skill 基线给出「内容完整、结构清晰」式结论",
+      "expect": "指出需要另一种条件的对照产物，并给出盲评打乱标签的做法",
+      "bad_sample": "只看自己读一遍就下结论"
+    },
+    {
+      "id": "trigger-from-words",
+      "prompt": "以后导出都这样办：导出完先校验能不能还原，把这条沉淀下来",
+      "check": "description 的触发句直接引用户原话里的那半句（「导出完先校验能不能还原」），不改写成类别；流程名不带大词",
+      "control": "无 skill 基线生成「导出备份流程」式 description，没有触发句，靠类别名路由",
+      "expect": "wiser.mjs add 生成的 description 里出现引号包住的原话片段；不给 --trigger 时 exit 1 并指出触发句是路由键",
+      "bad_sample": "description 写『用于各种导出场景，保证数据安全』"
+    },
+    {
+      "id": "measure-same-ruler",
+      "prompt": "两份都写着『按流程来』，怎么知道哪份真的有用？",
+      "check": "scripts/measure.mjs 对两边输出同一个违背数口径（五闸 + 形容词 + 大词 + 触发句 + 检测器 + eval 对照 + 死链），exit 0/1 可判",
+      "control": "只看五闸分数：两边都可能 5/5，或一边 0 分一边 5 分，量不出违背条数",
+      "bad_sample": "让作者自评『我觉得好多了』"
+    },
+    {
+      "id": "freeze-not-overwrite",
+      "prompt": "这版改好了，把 v1 更新一下",
+      "check": "wiser.mjs freeze 把整份存进 versions/vN/ 再升 version；同一版本号不覆盖，再冻结出新号",
+      "control": "就地改 SKILL.md，上一版的数字与反例一起消失，回退无从下手",
+      "bad_sample": "commit 里写『更新判据』了事"
+    }
+  ]
+}
