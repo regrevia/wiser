@@ -44,12 +44,19 @@ for (const [n, l] of bodyLines) {
   if (MODAL.test(t) && ADJ.test(t) && !NUM.test(t)) add('adjective', n, t.slice(0, 60));
 }
 
+// 违背要能点开改：能给行号的一律给行号
+const allLines = skill.split('\n');
+const lineOf = (needle) => {
+  const i = allLines.findIndex((l) => l.includes(needle));
+  return i >= 0 ? i + 1 : null;
+};
+
 // 3. description 既是路由入口又是广度声明：出现大词算违背
 const WIDE = /通用|所有场景|各种场景|各类场景|全流程|一站式|最佳实践|大全/g;
-for (const m of desc.match(WIDE) || []) add('wide-description', null, `description 出现「${m}」`);
+for (const m of desc.match(WIDE) || []) add('wide-description', lineOf(m), `description 出现「${m}」`);
 
 // 4. 触发句：description 必须引一段括号里的原话（用户说「…」时用 / 用于「…」），否则路由键缺失
-if (!/[「『"].+?[」』"]/.test(desc)) add('no-trigger', null, `description 没有引用用户原话：${desc.slice(0, 60)}`);
+if (!/[「『"].+?[」』"]/.test(desc)) add('no-trigger', lineOf('description'), `description 没有引用用户原话：${desc.slice(0, 60)}`);
 
 // 5. 检测器必须给得出 exit code：正文要有可直接复制的 node 命令行
 if (!/node\s+\S*\.m?js/.test(body)) add('no-run-command', null, '正文没有可复制的 node 命令行');
@@ -79,7 +86,7 @@ if (existsSync(ep) && statSync(ep).isFile()) {
 
 // 7. 资产必须存在：正文引用的 references/*.md 要真在
 for (const m of body.matchAll(/\]\(([^)]+\.md)\)/g)) {
-  if (!existsSync(join(target, m[1]))) add('dead-link', null, `正文链接指向不存在的 ${m[1]}`);
+  if (!existsSync(join(target, m[1]))) add('dead-link', lineOf(m[1]), `正文链接指向不存在的 ${m[1]}`);
 }
 
 const out = { target, violations: V.length, gatesPassed: a.pass ?? null, evalCount, items: V };

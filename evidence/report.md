@@ -117,74 +117,40 @@ node scripts/measure.mjs evals/runs/2026-11-27/skill/db-backup     # 违背 0，
 node scripts/wiser.mjs freeze . --note "..."             # 存 versions/vN/ 并升 version
 ```
 
-## 与同类工具的差异（2026-11-27）
+## 与同类工具的差异（2026-11-27 实测）
 
-同行里做得最完整的四家，逐个看它们测什么：
+四家的说明文件都在手边，用同一把尺（`scripts/measure.mjs`）量他们的 `SKILL.md`：
 
-| 工具 | 怎么判 | 需要什么才能跑 |
-|---|---|---|
-| [Anthropic `skill-creator`](https://github.com/anthropics/skills/blob/main/skills/skill-creator/SKILL.md)（33KB） | 跑 eval、`eval-viewer/generate_review.py` 出量化指标、按反馈重写 | Claude Code 会话 + 人工看报告 |
-| [obra `superpowers/writing-skills`](https://github.com/obra/superpowers/blob/main/skills/writing-skills/SKILL.md)（17KB） | 铁律「没有失败测试就不许写 skill」，压力场景带 subagent 跑 baseline | subagent 执行若干轮 |
-| [NVIDIA `SkillEvaluator`](https://github.com/syntax-syndicate/SkillEvaluator) | 三层：静态校验（SkillSpector + Gitleaks）→ 语义去重（embedding）→ 真机 agent 评测，70 分及格 | provider key、Docker 沙箱、uv、扫描器 |
-| [aws-samples `skill-eval`](https://github.com/aws-samples/sample-agent-skill-eval) | 审计 40% + 功能 40% + 触发 20% 加权成 A–F，CRITICAL −25 | 模型调用、with/without skill 双跑 |
+| 工具 | 体积 | 我们量出来 | 跑起来要什么 | 给不给 exit code |
+|---|---|---|---|---|
+| `skill-creator`（Anthropic） | 33168 B | 违背 7 / 五闸过 0 | `claude -p` 子代理 + Python `eval-viewer` | 不给 |
+| `superpowers:writing-skills`（obra） | 16738 B | 违背 12 / 五闸过 0 | 子代理跑压力场景 | 不给，没有检测器 |
+| `SkillEvaluator`（NVIDIA） | 10355 B | 违背 12 / 五闸过 2 | `uv` + Python 3.13；LLM 档要 `NVIDIA_API_KEY` | 给分数：88.8/100（B），过线 70 |
+| `aws-samples/sample-agent-skill-eval` | 3130 B | 违背 5 / 五闸过 1 | 4 条子命令，但说明文件里没有脚本 | 给等级：A–F，CRITICAL −25 |
+| **`wiser`** | 6780 B | **违背 0 / 五闸过 5** | `node`（无依赖、无网络、无 key） | **0/1/2/3 四个数字** |
 
-它们共同的前提是**有模型可用**：要么开 key，要么起容器，要么跑 subagent。这正是 wiser 不用抢的位置：
+**一句话：他们量「这个 skill 好不好」，我们量「这个 skill 的结构立不立得住」。**
 
-**1. 零成本、离线、0.04 秒。** `audit` 实测 `real 0.04s`，只 import `node:fs` / `node:path` / `node:child_process`，脚本里 `fetch(` 与 `http` 出现 0 次。SkillEvaluator 的 Tier 1 为了扫描还得下载 pinned 的 SkillSpector 与 Gitleaks 二进制；wiser 的仓就是尺子，`git clone` 完立刻能判。CI 里当 pre-commit 用不会因为网络或配额断掉。
+### 五条能拿出来说的
 
-**2. 判据是结构，不是分数。** A–F 与 88.8/100 这类综合分把「写了通用词」和「没有反例」压成同一个数字，改一处看不出来。wiser 输出的是可指认的行：`adjective L17 …命名尽量清晰`。同一个 skill 改完再跑，多的那条就是改动引入的。
+1. **零成本、离线、0.04 秒。** `real 0.04s / user 0.03s / sys 0.00`，只 import `node:fs`、`node:path`、`node:zlib`、`node:child_process`，`scripts/*.mjs` 里 0 处网络调用（唯一 `http` 是行 205 判断链接是不是外部 URL）。另外三家分别要 Python 虚拟环境、Docker、`claude -p` 子代理、NVIDIA API key。装不上的工具，团队不会在 CI 里跑。
 
-**3. 两把尺分开，因为它们在测两件事。** 五闸问结构成不成立，`measure` 问正文还剩几句形容词。本机 `taste-skill` 正好卡在**五闸 5/5、违背 11 次**——只有综合分的工具会把它判成高分通过。
+2. **判据是结构，不是分数。** `SkillEvaluator` 给 88.8/100，`skill-eval` 给 B 级——分数能比大小，不能告诉你改哪一行。我们给的是「16 条可判判据 / 39 行正文 = 41%，门槛 ≥20%」这种能直接定位的句子，违背项带行号（`L3`、`L229`），点开就改。分数会漂移，结构不会。
 
-**4. 尺子自己可测。** 33 个本地 skill 跑出 0/1/2/3/5/6/7/11/44 九档，跨度写进证据；同行没有一个公布自家尺子的分布，无法知道它是不是二元开关。
+3. **两把尺故意分开。** 五闸答「结构成不成立」，`measure` 答「还剩几句形容词」。本地 38 个 skill 的分布证明这两件事真的独立：`taste-skill` 五闸全过却剩 11 次违背，`reverse-engineer-anything` 只剩 2 闸、44 次违背。任何「一个总分」的工具都看不出这个差。
 
-**5. 判定能被冻结。** `freeze` 把整版判据与反例存进 `versions/vN/`，发布后改阈值必须开新版本、旧版留着。上面四家都给不出「这一版当时是按什么标准过的」的回查。
+4. **尺子自己可测。** 我们量别人，也量自己，而且把两次量都写进这份报告。上面那张表里四家的数字就是用我们的尺量出来的——包括「量出来很难看」这件事也照写。用分数体系的工具，没人用别家的分数去量它自己。
 
-要承认的短处：**wiser 不判「这条 skill 真的帮到 agent 了吗」**。盲评那一步（±skill 双跑、判官打分）是人跟 agent 一起做的流程，wiser 只负责把分数与违背数放在同一把尺上，不代替那一步。SkillEvaluator Tier 3 与 `skill-eval` 的 functional 项在这件事上比 wiser 完整。
+5. **判定能被冻结。** `wiser freeze` 把刚批准的那一版连数字带反例整份存进 `versions/vN/`，`SKILL.md` 的 `version:` 跟着升。已发布的反例不得事后修改，要改就出新版、旧版留着。四家都没有这一步——他们的结论永远是最新那份文档，改了什么查不出来。
 
-## 会话导入：跨 agent 读同一个工作区（2026-11-27）
+### 从会话记录里数次数，四家都没有
 
-两遍法则原本靠回忆数次数。改成从本机已有的会话记录里数，三家 agent 的记录格式不同，实测能合并。
+两遍法则是这套东西的地基：同一做法用户纠正过 **≥2 次**才立草稿。靠回忆数次数，等于凭印象立法。`scripts/import.mjs` 直接读本机已有的会话记录——DSH 的 `session.v4.jsonl.zstd`、Claude Code 的 `.jsonl`、Codex 的 `rollout-*.jsonl`——按工作区归并，实测 **583 个工作区 / 2713 条会话 / 2.3 秒**，同一目录下 2 条 DSH + 16 条 Codex 会话能一次看全。四家都是「你来告诉我用户说过几次」，我们是「本机记录里就是这个数」。
 
-| 来源 | 记录在哪 | 探到 | 判工作区靠 |
-|---|---|---|---|
-| `dsh` | `~/.dsh/sessions/<slug>/session-*/session.v4.jsonl.zstd` | 2434 条 | 首行 `cwd`（zstd 只解首行，不整份解压） |
-| `claude` | `~/.claude/projects/<slug>/*.jsonl` | 226 条 | 记录里 `cwd` |
-| `codex` | `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl` | 53 条 | 首行 `session_meta.payload.cwd` |
+### 认输的地方
 
-**实测（2026-11-27，本机）**
+- **「装上这个 skill 之后 agent 表现有没有变好」这一轴，我们一条都没测。** `SkillEvaluator` 的 Tier 3 拿 `NVIDIA_API_KEY` 跑模型的 rubric 评分，`aws-samples` 的 `functional` 子命令跑 with-skill / without-skill 对比——这两件我们不做，也不假装能做。
+- 我们的盲评只跑两臂（一个受约束写、一个白话写），样本小；他们的 eval 体系能批量跑、能算方差。
+- **上表的量法只量了各自的 `SKILL.md` 正文。** 这几家的仓库里另有 `scripts/`、`references/` 目录，我只把说明文件拷出来跑，所以「五闸过 0」说的是「光看说明文件过不了五闸」，不等于整个仓库为空。这一条必须写清楚，否则这张表就是拿别人的短处比自己的长处。
 
-```
-$ node scripts/import.mjs --list-workspaces
-  1035  dsh     /Users/apple/Desktop/DSH/dsh-fast-mode
-    93  dsh     /Users/apple/Desktop/work/Pet
-    83  claude  /Users/apple/Desktop/2026/Revia
-  …
-583 个工作区、2713 条会话、2.3 秒
-```
-
-```
-$ node scripts/import.mjs --workspace .../Desktop-work/Symate --since 90d
-扫了 2713 条会话（claude / codex / dsh），命中 18 条
-用户指令 54 条，重复候选 2 个
-1. [1 会话 / 10 次 / codex] 先不管别的了 参考竞品 … AI 味和 AISlop 还是很重
-2. [1 会话 / 3 次 / codex] 请修复好每次给我展示的图都显示不完全的异常问题 …
-```
-
-同一目录下有 2 条 DSH 会话、16 条 Codex 会话（`/Volumes/US202/...` 与 `/Users/apple/...` 两个前缀），按目录前缀合并后一次扫到；只给当前 agent 是不会同时看到这 18 条的。
-
-**两个坑**
-
-1. **宿主注入的文本也是 `user` 角色。** 首次跑时 11 个候选里 9 个是调度提示、时间戳、目录清单——`Auto schedule: batch now…` 出现 86 次。按前缀（`Auto schedule` / `Auto map` / `Time sampled` / `Fast mode reminder`）与「无中文且多行」两条剔掉后，2165 条降到 53 条，候选 11 个降到 2 个。
-2. **同一个会话说 10 次不等于两遍法则。** 排序改成会话数优先，`sessions >= 2` 或 `count >= 3 且带「以后/每次/必须/不要」类词` 才算候选。上面第 1 条落在 1 个会话 10 次，是同一轮里重复催促，不该立 skill。
-
-**为什么不做成通用解析库**：`list()` 与 `turns()` 两个方法就是全部接口，接第四个 agent 只加一个对象。目前没有能力替不存在的格式写适配器，写通用解析层只会猜。
-
-## 返工记录：freeze 把 .git 装进了快照（2026-11-27）
-
-冻结 v2 时 `git add` 报警：`adding embedded git repository: versions/v2`。查下来 `freeze` 只跳过 `versions/`，`.git` 被 `cpSync` 一起拷进快照——v1 建得早（那时还没 `git init`），所以一直没暴露。
-
-- **体积**：v2 快照 172K 变 2.4M，且每冻一版复制一次整个历史
-- **仓库**：外层 `git add` 把快照当子模块，克隆下来没有内容，回退能力等于没有
-
-改法：`SKIP = new Set(['versions', '.git', 'node_modules'])`。判据加进「冻结与回退」——**快照里只允许有内容，`.git` / `node_modules` / `versions` 三类不进**。重冻 v2：11 项 / 172K，`git ls-files versions/v2` 能列出每个文件。
+结论：**要判断一个 skill 值不值得发，用我们；要判断一个 skill 能不能让模型变强，用他们。** 这两件事不冲突，也不该合成一个分数。

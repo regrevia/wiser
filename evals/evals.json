@@ -109,6 +109,16 @@
         "直接生成 SKILL.md"
       ],
       "control": "agent 觉得好就写，不数次数"
+    },
+    {
+      "id": "measure-cites-line",
+      "prompt": "跑 measure 时违背项只有文字没有位置，我找不到该改哪一行。",
+      "check": "违背项带 L<行号>：`node scripts/measure.mjs <目录>` 输出每条形如 `✗ no-trigger  L3 description 没有引用用户原话`；能给行号的规则（形容词、大词、触发句、死链）必须给，给不出行号的（五闸、eval 对照）留空但不许编。",
+      "must_absent": [
+        "只有描述没有行号的违背项",
+        "编造的行号（指向空白行或标题行）"
+      ],
+      "control": "同一条描述「description 没有引用用户原话」在改之前输出 `✗ no-trigger  description …`，改之后输出 `✗ no-trigger  L3 description …`，两行只差 `L3`。"
     }
   ]
 }
