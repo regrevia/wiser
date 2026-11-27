@@ -5,13 +5,26 @@
 //   node wiser.mjs new <目录> <name>                生成骨架
 //   node wiser.mjs add "<流程>" [--trigger "原话"] [--dir <目录> --write]   从原话生 description
 //   node wiser.mjs freeze <技能目录> [--note "…"]     整份存进 versions/vN/ 并升 version
+//   node wiser.mjs import [--workspace <目录>] …      数本地会话记录里「同一件事说过 ≥2 次」的流程（不给 --workspace 就量当前目录）
 // exit: 0 五道全过（Main，可发布） / 1 差一两件（Baby，留本地） / 2 个人笔记 / 3 路径不对
 
 import { readFileSync, readdirSync, statSync, existsSync, mkdirSync, writeFileSync, cpSync, copyFileSync } from 'node:fs';
-import { join, basename } from 'node:path';
+import { join, basename, resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 
 const [cmd, target, ...rest] = process.argv.slice(2);
 const asJson = rest.includes('--json');
+
+if (cmd === 'import') {
+  // 目录作用域写死成「你正站的地方」：不给 --workspace/--session/--list-workspaces 就量 cwd，
+  // 不让人靠记忆手打一条长路径，也不悄悄扫全盘。
+  const scoped = [target, ...rest].filter((a) => typeof a === 'string');  // target 也是第一个旗标位
+  const hasScope = scoped.some((a) => /^--(workspace|session|list-workspaces|help)$/.test(a));
+  const argv = hasScope ? scoped : ['--workspace', process.cwd(), ...scoped];
+  const r = spawnSync(process.execPath, [fileURLToPath(new URL('./import.mjs', import.meta.url)), ...argv], { stdio: 'inherit' });
+  process.exit(r.status ?? 1);
+}
 
 if (cmd === 'new') {
   const dir = target, name = rest.find((a) => !a.startsWith('--'));
@@ -152,7 +165,7 @@ if (cmd === 'freeze') {
 }
 
 if (cmd !== 'audit' || !target) {
-  console.error('用法: wiser.mjs audit <skill 目录> [--json] / new <目录> <name> / add "<流程>" [--trigger "原话"] / freeze <技能目录> [--note "…"]');
+  console.error('用法: wiser.mjs audit <skill 目录> [--json] / new <目录> <name> / add "<流程>" [--trigger "原话"] / freeze <技能目录> [--note "…"] / import [--workspace <目录>]');
   process.exit(2);
 }
 

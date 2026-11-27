@@ -314,7 +314,7 @@ const main = async () => {
 
   console.log(`扫了 ${summary.scanned} 条会话（${summary.sources.join(' / ')}），命中 ${summary.picked} 条`);
   if (wsArg) console.log(`工作区：${norm(wsArg)}`);
-  console.log(`用户指令 ${summary.instructions} 条，重复候选 ${summary.candidates} 个\n`);
+  console.log(`用户指令 ${summary.instructions} 条，重复候选 ${summary.candidate_count} 个\n`);
   if (!repeats.length) {
     console.log('没有说过 ≥2 次的事——按两遍法则，这里还不该立 skill。');
     return;

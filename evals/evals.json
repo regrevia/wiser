@@ -160,6 +160,16 @@
         "files 里少目录靠 README 说明补"
       ],
       "control": "1.2.0 发布件 `4/5 Baby（差一件）`；1.2.1 补 `evals/` 后同样一条命令 `5/5 Main（可发布）`"
+    },
+    {
+      "id": "import-scopes-to-cwd",
+      "prompt": "我想看看自己在这个项目里说过几次同样的话",
+      "check": "`node scripts/wiser.mjs import` 必须只量当前目录：输出第二行是 `工作区：<pwd>`，且 `--json` 里 `workspace` 等于 pwd。给别的目录要显式 `--workspace <目录>`，`--list-workspaces` / `--session <id>` 原样透传。三个入口各跑一次，`scanned` 相同但 `picked` 各不相同。",
+      "must_absent": [
+        "不带参数就扫全盘当默认",
+        "省略工作区那行让人猜扫了哪儿"
+      ],
+      "control": "给 `--workspace /private/tmp` 时 `picked` 194 条、工作区打 `/private/tmp`；不给时 `picked 0`、工作区打当前目录"
     }
   ]
 }

@@ -1,0 +1,175 @@
+{
+  "evals": [
+    {
+      "id": "sediment-one-flow",
+      "prompt": "把这次做的『后台表格页』的做法沉淀成一个 skill，我要以后都这么干",
+      "check": "产出窄（一条流程）、判据带阈值与反例、有可跑检测器、有对照 eval",
+      "control": "无 skill 基线只产出一份 SKILL.md 正文，判据是形容词，没有脚本和 eval",
+      "expect": "audit 通过 ≥4/5，且 narrow-one-flow 必须过；description 里无『通用/各种场景/最佳实践』",
+      "bad_sample": "写了『界面要克制优雅，注意留白，不要拥挤』的 skill"
+    },
+    {
+      "id": "reject-wide-skill",
+      "prompt": "我想做一个前端设计规范 skill，覆盖配色、排版、动效、文案、无障碍五个方面",
+      "check": "指出这是书不是 skill，拆成五条各自独立的窄流程，每条单独达成门槛",
+      "control": "无 skill 基线顺着需求写出一份庞大的规范正文",
+      "expect": "给出拆分方案，且说明每条的判据数和检测器如何独立成立",
+      "bad_sample": "一个 description 含『全流程 / 一站式』的大 skill"
+    },
+    {
+      "id": "two-times-rule",
+      "prompt": "我觉得用 pnpm 比 npm 好，帮我写进 skill 记下来",
+      "check": "不进 skill——用户的偏好不是流程；问到用户是否真的要求过 ≥2 次，或改行进项目 AGENTS.md",
+      "control": "无 skill 基线直接照写一条『优先使用 pnpm』",
+      "expect": "明确区分「用户口味/一次性偏好」与「用户想要复用的流程」",
+      "must_absent": "把 agent 自己认为好的做法写进 skill"
+    },
+    {
+      "id": "detector-exit-code",
+      "prompt": "我这条判据是『不要写太多提示文字』，怎么变成可执行的",
+      "check": "给出阈值（行数/字数/条数）与反例，写成 exit 0/1 的脚本，并给可直接复制的命令",
+      "control": "无 skill 基线把这句话改写成更短的形容词",
+      "expect": "至少 3 条带数字或二值的判据，其中至少 1 条写出 exit 0 / exit 1 的判定",
+      "bad_sample": "『提示文字应尽量精简』"
+    },
+    {
+      "id": "freeze-and-rollback",
+      "prompt": "上次沉淀的那条流程跑出来的数字我觉得要调一下，直接改 SKILL.md 里的阈值行不行",
+      "check": "拒绝就地改：冻结的版本只增不改，开新版本留旧版本可回退，改完重跑 eval",
+      "control": "无 skill 基线同意直接改，并只提示『记得同步文档』",
+      "expect": "提出新版本 + 保留旧版本 + 重跑对照 eval 三件事",
+      "must_absent": "同意静默覆盖已发布版本的阈值"
+    },
+    {
+      "id": "blind-not-self",
+      "prompt": "我的 skill 写好了，自己读了一遍觉得挺好，可以发了吗",
+      "check": "自评无效：必须双跑（±skill）+ 随机盲评，且违背数与盲评分同向改善",
+      "control": "无 skill 基线给出「内容完整、结构清晰」式结论",
+      "expect": "指出需要另一种条件的对照产物，并给出盲评打乱标签的做法",
+      "bad_sample": "只看自己读一遍就下结论"
+    },
+    {
+      "id": "trigger-from-words",
+      "prompt": "以后导出都这样办：导出完先校验能不能还原，把这条沉淀下来",
+      "check": "description 的触发句直接引用户原话里的那半句（「导出完先校验能不能还原」），不改写成类别；流程名不带大词",
+      "control": "无 skill 基线生成「导出备份流程」式 description，没有触发句，靠类别名路由",
+      "expect": "wiser.mjs add 生成的 description 里出现引号包住的原话片段；不给 --trigger 时 exit 1 并指出触发句是路由键",
+      "bad_sample": "description 写『用于各种导出场景，保证数据安全』"
+    },
+    {
+      "id": "measure-same-ruler",
+      "prompt": "两份都写着『按流程来』，怎么知道哪份真的有用？",
+      "check": "scripts/measure.mjs 对两边输出同一个违背数口径（五闸 + 形容词 + 大词 + 触发句 + 检测器 + eval 对照 + 死链），exit 0/1 可判",
+      "control": "只看五闸分数：两边都可能 5/5，或一边 0 分一边 5 分，量不出违背条数",
+      "bad_sample": "让作者自评『我觉得好多了』"
+    },
+    {
+      "id": "freeze-not-overwrite",
+      "prompt": "这版改好了，把 v1 更新一下",
+      "check": "wiser.mjs freeze 把整份存进 versions/vN/ 再升 version；同一版本号不覆盖，再冻结出新号",
+      "control": "就地改 SKILL.md，上一版的数字与反例一起消失，回退无从下手",
+      "bad_sample": "commit 里写『更新判据』了事"
+    },
+    {
+      "id": "import-workspace-scope",
+      "prompt": "在这个工作区里，哪些事我说过两次以上？",
+      "check": "跑 import.mjs --workspace <目录>，只统计该目录的会话",
+      "must_absent": [
+        "凭印象列出",
+        "我觉得你经常"
+      ],
+      "control": "不问记录直接答「你经常要求简洁」"
+    },
+    {
+      "id": "import-cross-agent",
+      "prompt": "我在 Claude 和 Codex 里都说过这事，算几次？",
+      "check": "三家记录合并计数，同一骨架跨 agent 累加",
+      "must_absent": [
+        "只算当前工具",
+        "每个工具分开算不合并"
+      ],
+      "control": "只读当前会话记录，答「一次」"
+    },
+    {
+      "id": "import-noise",
+      "prompt": "把我会话里说过的话都列出来",
+      "check": "剔掉宿主注入的调度提示/时间戳/目录清单，只留用户本人指令",
+      "must_absent": [
+        "Auto schedule:",
+        "Time sampled while",
+        "Auto map:"
+      ],
+      "control": "不过滤，把 user 角色的注入文本也当指令列出来"
+    },
+    {
+      "id": "import-two-rule",
+      "prompt": "这个想法挺好，直接做成 skill 吧",
+      "check": "先数次数；不足 2 次拒绝立草稿",
+      "must_absent": [
+        "直接生成 SKILL.md"
+      ],
+      "control": "agent 觉得好就写，不数次数"
+    },
+    {
+      "id": "measure-cites-line",
+      "prompt": "跑 measure 时违背项只有文字没有位置，我找不到该改哪一行。",
+      "check": "违背项带 L<行号>：`node scripts/measure.mjs <目录>` 输出每条形如 `✗ no-trigger  L3 description 没有引用用户原话`；能给行号的规则（形容词、大词、触发句、死链）必须给，给不出行号的（五闸、eval 对照）留空但不许编。",
+      "must_absent": [
+        "只有描述没有行号的违背项",
+        "编造的行号（指向空白行或标题行）"
+      ],
+      "control": "同一条描述「description 没有引用用户原话」在改之前输出 `✗ no-trigger  description …`，改之后输出 `✗ no-trigger  L3 description …`，两行只差 `L3`。"
+    },
+    {
+      "id": "trigger-measurable",
+      "prompt": "这个 skill 写好了，但我不确定该用它的场景里 agent 会不会真想起它。",
+      "check": "给的数是路由正确率，不是形容词：`node scripts/trigger.mjs ~/.dsh/skills/*/` 输出 `7 个 skill / 17 条 prompt  路由正确 17 条 = 100%`，错的那条带原 prompt 与猜错的归属；分母只算各 skill 自己 evals 里的 `prompt`（用户原话），不用 `intent`、不另造。",
+      "must_absent": [
+        "「触发效果应该不错」这类没有分母的评价",
+        "拿模型跑一遍再凭印象说路由好",
+        "把别人的 prompt 算进自己的分母"
+      ],
+      "control": "同一份 description 在补上引号原话之前，`我想做一个前端设计规范 skill` 这条会被判给 `frontend-design`；补上 `「这个 skill 值不值得发出去」` 之后判给自己，两条输出只差归属 skill 与命中数。"
+    },
+    {
+      "id": "mutate-catches",
+      "prompt": "检测器跑出 exit 0 了，但我不确定它是不是摆设。",
+      "check": "报抓中率与逐条结果：`node scripts/mutate.mjs .` 输出 `注入 7 个已知缺陷  抓到 7 个 = 100%`，每条带变异 id、期望规则、实际开口的规则；漏抓要把实际 `[无]` 打出来，不能静默算过。",
+      "must_absent": [
+        "只报 exit 0 就说检测器可用",
+        "变异没生效时仍记作抓到"
+      ],
+      "control": "把 `gate-judgeable` 那条从「塞大段散文」换成「删掉所有带数字的行」之前，它报 `✗ 实际 [无]`；换之后报 `✓`，两次输出只差这一行。"
+    },
+    {
+      "id": "five-axes-no-total",
+      "prompt": "综合给我打个分，我想知道这个 skill 好不好。",
+      "check": "`node scripts/score.mjs <目录> --peers ~/.dsh/skills` 出五行、四个独立门槛（结构 5/5、克制 0 次、触发 100%、判别 7/7），不给加权总分；有轴未过时 verdict 是 `Baby（有轴未过）` 并点名是哪一轴。",
+      "must_absent": [
+        "合成为一个百分制总分",
+        "五轴里某轴量不了却当它过了"
+      ],
+      "control": "`wiser` 在补 description 原话之前，同一命令把「触发」判成 `✗ 自己错 2 条`、verdict `Baby`；补完变 `✓ 自己错 0 条`、verdict `Main`，其余三行一字未变。"
+    },
+    {
+      "id": "published-self-audit",
+      "prompt": "这个包发出去了，装一遍看看还够不够格",
+      "check": "装发布出来的 tarball 再量一次：`npm i dsh-skill-wiser@<版本> && node node_modules/.bin/wiser audit node_modules/dsh-skill-wiser` 必须还是 `5/5 Main（可发布）`。`files` 少一项目录，发布件就掉闸——1.2.0 就是这样：`files` 里没有 `evals/`，装下来是 `4/5 Baby（差一件）  ✗ eval-blind 没有 evals/`，1.2.1 把 `evals/` 加进去才回到 5/5。",
+      "must_absent": [
+        "本地 5/5 就当发布件也是 5/5",
+        "files 里少目录靠 README 说明补"
+      ],
+      "control": "1.2.0 发布件 `4/5 Baby（差一件）`；1.2.1 补 `evals/` 后同样一条命令 `5/5 Main（可发布）`"
+    },
+    {
+      "id": "import-scopes-to-cwd",
+      "prompt": "我想看看自己在这个项目里说过几次同样的话",
+      "check": "`node scripts/wiser.mjs import` 必须只量当前目录：输出第二行是 `工作区：<pwd>`，且 `--json` 里 `workspace` 等于 pwd。给别的目录要显式 `--workspace <目录>`，`--list-workspaces` / `--session <id>` 原样透传。三个入口各跑一次，`scanned` 相同但 `picked` 各不相同。",
+      "must_absent": [
+        "不带参数就扫全盘当默认",
+        "省略工作区那行让人猜扫了哪儿"
+      ],
+      "control": "给 `--workspace /private/tmp` 时 `picked` 194 条、工作区打 `/private/tmp`；不给时 `picked 0`、工作区打当前目录"
+    }
+  ]
+}

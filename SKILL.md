@@ -1,7 +1,7 @@
 ---
 name: wiser
 description: 把本机真实做过的一条流程沉淀成窄 skill（一个 skill 只装一条流程），并判定它够不够格发布。用于「以后都按这个来」「同一个做法我已经教过第三次」「把这次的流程沉淀下来」「这个 skill 值不值得发出去」「哪些事我说过两次以上」「这条判据怎么变成可执行的」「把 v1 更新一下」「违背项指到哪一行」。
-version: v5
+version: v6
 ---
 
 # wiser：约束沉淀器
@@ -11,7 +11,7 @@ version: v5
 ## 硬闸门
 
 ```bash
-node ~/.dsh/skills/wiser/scripts/import.mjs --workspace <目录> [--since 30d]   # 先看这个工作区里说过 ≥2 次的是什么
+node ~/.dsh/skills/wiser/scripts/wiser.mjs import [--since 30d]   # 先看当前目录里说过 ≥2 次的是什么（别的工作区加 --workspace）
 node ~/.dsh/skills/wiser/scripts/wiser.mjs audit <skill 目录>
 node ~/.dsh/skills/wiser/scripts/wiser.mjs add "<流程>" --trigger "用户原话" [--dir <目录> --write]
 node ~/.dsh/skills/wiser/scripts/measure.mjs <skill 目录>      # 违背条数，双跑两边用同一把尺

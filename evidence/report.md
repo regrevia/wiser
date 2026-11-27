@@ -110,6 +110,19 @@ wiser  4/5  Baby（差一件）
 同一轮还抓到第二个：装上之后 `wiser-score node_modules/dsh-skill-wiser` 的 `触发` 读成 `—`，理由是「evals 里只有 intent 字段」——它明明有 18 条 `prompt`。原因是 `score.mjs` 和 `trigger.mjs` 两处都拿**目录名**当 skill 名，而 tarball 的目录是 `node_modules/dsh-skill-wiser`，`SKILL.md` 里的 `name:` 是 `wiser`，两边对不上就在池子里找不到自己。现在统一读 frontmatter 的 `name`（取不到才退回目录名），池子也按 name 去重——同一个 skill 换目录（仓库 / `~/.dsh/skills` / tarball）不再被算成三个。修完装下来的包 `触发 18/18`。
 
 
+## import 有了子命令，也锁了作用域（2026-11-28）
+
+`import.mjs` 一直得手打 `--workspace <长路径>`，打错了不报错、只是样本变了。现在是 `wiser.mjs import` 的子命令，不给 `--workspace` 就量当前目录，第二行打出 `工作区：<pwd>` 让人看见扫的是哪儿：
+
+```
+node scripts/wiser.mjs import            # 工作区：/Users/apple/Desktop/.2026-new/wiser   命中 0 条
+node scripts/wiser.mjs import --workspace /private/tmp   # 命中 194 条
+node scripts/wiser.mjs import --list-workspaces          # 583 个工作区，多的 1039 条会话
+```
+
+同一台机器、同一份记录，`scanned` 都是 2699，`picked` 从 0 到 194 全看那个目录参数——所以默认值不能是「全盘」。顺手修掉一处打字错：摘要行读 `summary.candidates`，字段其实叫 `candidate_count`，一直打 `undefined 个`。
+
+
 ## 冻结
 
 `node scripts/wiser.mjs freeze . --note "…"` 把整份拷进 `versions/vN/`（不含 `versions/` 自己），再升 frontmatter 的 `version`；同一版本号已存在时拒绝覆盖，要留痕就再冻结一次拿新号。v1 冻结于 2026-11-27，含本轮 12 条判据 / 9 条 eval / 2 个脚本。
