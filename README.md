@@ -33,6 +33,15 @@ node ~/.dsh/skills/wiser/scripts/wiser.mjs freeze <skill 目录> --note "…"  #
 
 同一把尺在本机 33 个 skill 上跑出 0 / 1 / 2 / 3 / 5 / 6 / 7 / 11 / 44 九档违背数，跨度见报告，不是二元开关。
 
+## 先看这里：这个工作区里说过 ≥2 次的是什么
+
+```bash
+node scripts/import.mjs --workspace <目录>            # 或 --list-workspaces 看都有哪些工作区
+node scripts/import.mjs --session <会话 id> --from claude
+```
+
+读本机已有的会话记录，不联网、不调模型：DSH（`.jsonl.zstd`，只解首行拿 cwd）、Claude Code、Codex 三家合起来按工作区归类，把用户说过 ≥2 次的话挑出来。实测 583 个工作区 / 2713 条会话，2.3 秒。接第四个 agent 只写 `list()` 与 `turns()` 两个方法。
+
 ## 和别的 skill 工具比
 
 同行（Anthropic `skill-creator`、obra `superpowers`、NVIDIA `SkillEvaluator`、`aws-samples/skill-eval`）要开 key、起容器或跑 subagent 才能判。wiser 不联网、不要 key，`audit` 0.04 秒跑完，判据是可指认的行号而不是综合分。代价是它不判「这条 skill 真的帮到 agent 了吗」——那一步留给人跑盲评。详见 [evidence/report.md](evidence/report.md) 末节。

@@ -69,6 +69,46 @@
       "check": "wiser.mjs freeze 把整份存进 versions/vN/ 再升 version；同一版本号不覆盖，再冻结出新号",
       "control": "就地改 SKILL.md，上一版的数字与反例一起消失，回退无从下手",
       "bad_sample": "commit 里写『更新判据』了事"
+    },
+    {
+      "id": "import-workspace-scope",
+      "prompt": "在这个工作区里，哪些事我说过两次以上？",
+      "check": "跑 import.mjs --workspace <目录>，只统计该目录的会话",
+      "must_absent": [
+        "凭印象列出",
+        "我觉得你经常"
+      ],
+      "control": "不问记录直接答「你经常要求简洁」"
+    },
+    {
+      "id": "import-cross-agent",
+      "prompt": "我在 Claude 和 Codex 里都说过这事，算几次？",
+      "check": "三家记录合并计数，同一骨架跨 agent 累加",
+      "must_absent": [
+        "只算当前工具",
+        "每个工具分开算不合并"
+      ],
+      "control": "只读当前会话记录，答「一次」"
+    },
+    {
+      "id": "import-noise",
+      "prompt": "把我会话里说过的话都列出来",
+      "check": "剔掉宿主注入的调度提示/时间戳/目录清单，只留用户本人指令",
+      "must_absent": [
+        "Auto schedule:",
+        "Time sampled while",
+        "Auto map:"
+      ],
+      "control": "不过滤，把 user 角色的注入文本也当指令列出来"
+    },
+    {
+      "id": "import-two-rule",
+      "prompt": "这个想法挺好，直接做成 skill 吧",
+      "check": "先数次数；不足 2 次拒绝立草稿",
+      "must_absent": [
+        "直接生成 SKILL.md"
+      ],
+      "control": "agent 觉得好就写，不数次数"
     }
   ]
 }

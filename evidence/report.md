@@ -141,3 +141,41 @@ node scripts/wiser.mjs freeze . --note "..."             # 存 versions/vN/ 并�
 **5. 判定能被冻结。** `freeze` 把整版判据与反例存进 `versions/vN/`，发布后改阈值必须开新版本、旧版留着。上面四家都给不出「这一版当时是按什么标准过的」的回查。
 
 要承认的短处：**wiser 不判「这条 skill 真的帮到 agent 了吗」**。盲评那一步（±skill 双跑、判官打分）是人跟 agent 一起做的流程，wiser 只负责把分数与违背数放在同一把尺上，不代替那一步。SkillEvaluator Tier 3 与 `skill-eval` 的 functional 项在这件事上比 wiser 完整。
+
+## 会话导入：跨 agent 读同一个工作区（2026-11-27）
+
+两遍法则原本靠回忆数次数。改成从本机已有的会话记录里数，三家 agent 的记录格式不同，实测能合并。
+
+| 来源 | 记录在哪 | 探到 | 判工作区靠 |
+|---|---|---|---|
+| `dsh` | `~/.dsh/sessions/<slug>/session-*/session.v4.jsonl.zstd` | 2434 条 | 首行 `cwd`（zstd 只解首行，不整份解压） |
+| `claude` | `~/.claude/projects/<slug>/*.jsonl` | 226 条 | 记录里 `cwd` |
+| `codex` | `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl` | 53 条 | 首行 `session_meta.payload.cwd` |
+
+**实测（2026-11-27，本机）**
+
+```
+$ node scripts/import.mjs --list-workspaces
+  1035  dsh     /Users/apple/Desktop/DSH/dsh-fast-mode
+    93  dsh     /Users/apple/Desktop/work/Pet
+    83  claude  /Users/apple/Desktop/2026/Revia
+  …
+583 个工作区、2713 条会话、2.3 秒
+```
+
+```
+$ node scripts/import.mjs --workspace .../Desktop-work/Symate --since 90d
+扫了 2713 条会话（claude / codex / dsh），命中 18 条
+用户指令 54 条，重复候选 2 个
+1. [1 会话 / 10 次 / codex] 先不管别的了 参考竞品 … AI 味和 AISlop 还是很重
+2. [1 会话 / 3 次 / codex] 请修复好每次给我展示的图都显示不完全的异常问题 …
+```
+
+同一目录下有 2 条 DSH 会话、16 条 Codex 会话（`/Volumes/US202/...` 与 `/Users/apple/...` 两个前缀），按目录前缀合并后一次扫到；只给当前 agent 是不会同时看到这 18 条的。
+
+**两个坑**
+
+1. **宿主注入的文本也是 `user` 角色。** 首次跑时 11 个候选里 9 个是调度提示、时间戳、目录清单——`Auto schedule: batch now…` 出现 86 次。按前缀（`Auto schedule` / `Auto map` / `Time sampled` / `Fast mode reminder`）与「无中文且多行」两条剔掉后，2165 条降到 53 条，候选 11 个降到 2 个。
+2. **同一个会话说 10 次不等于两遍法则。** 排序改成会话数优先，`sessions >= 2` 或 `count >= 3 且带「以后/每次/必须/不要」类词` 才算候选。上面第 1 条落在 1 个会话 10 次，是同一轮里重复催促，不该立 skill。
+
+**为什么不做成通用解析库**：`list()` 与 `turns()` 两个方法就是全部接口，接第四个 agent 只加一个对象。目前没有能力替不存在的格式写适配器，写通用解析层只会猜。

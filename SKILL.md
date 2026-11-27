@@ -1,7 +1,7 @@
 ---
 name: wiser
 description: 把本机真实做过的一条流程沉淀成窄 skill（一个 skill 只装一条流程），并判定它够不够格发布。用于「以后都按这个来」「同一个做法我已经教过第三次」「把这次的流程沉淀下来」「这个 skill 值不值得发出去」。
-version: v1
+version: v2
 ---
 
 # wiser：约束沉淀器
@@ -11,6 +11,7 @@ version: v1
 ## 硬闸门
 
 ```bash
+node ~/.dsh/skills/wiser/scripts/import.mjs --workspace <目录> [--since 30d]   # 先看这个工作区里说过 ≥2 次的是什么
 node ~/.dsh/skills/wiser/scripts/wiser.mjs audit <skill 目录>
 node ~/.dsh/skills/wiser/scripts/wiser.mjs add "<流程>" --trigger "用户原话" [--dir <目录> --write]
 node ~/.dsh/skills/wiser/scripts/measure.mjs <skill 目录>      # 违背条数，双跑两边用同一把尺
@@ -18,6 +19,20 @@ node ~/.dsh/skills/wiser/scripts/wiser.mjs freeze <skill 目录> --note "这一�
 ```
 
 `audit` exit 0 = 五道全过可发布；1 = 差一两件（还能自己用，不能发）；2 = 个人笔记；3 = 路径下没有 SKILL.md（不是质量结论）。加 `--json` 给机器读。`measure` exit 0 = 0 次违背，1 = 逐条列出。`freeze` 把整份拷进 `versions/vN/` 再升 `version`，同一版本号不覆盖。
+
+## 会话从哪来
+
+`import` 读本机已有的会话记录，按工作区归类，把用户说过 ≥2 次的话挑出来当候选。三家 agent 的记录格式不同，适配器各写一段、共用一个骨架：
+
+| 来源 | 记录在哪 | 判工作区靠 |
+|---|---|---|
+| `dsh` | `~/.dsh/sessions/<slug>/session-*/session.v4.jsonl.zstd` | 首行 `cwd`（zstd 只解首行） |
+| `claude` | `~/.claude/projects/<slug>/*.jsonl` | 记录里的 `cwd` 字段 |
+| `codex` | `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl` | 首行 `session_meta.payload.cwd` |
+
+接第四个 agent 只写一个对象：`list()` 给会话与 cwd，`turns()` 给 `{role, text}`。已经这么接过三家，实测 2713 条会话 2 秒内扫完，不联网、不调模型。
+
+筛选只认用户本人说的话：宿主注入的调度提示、时间戳、目录清单、系统提醒都是 `user` 角色但不是指令，按前缀与「无中文且多行」剔掉。剩下的话压成骨架（去路径、数字、标点、虚词）再比，同一件事换个说法也撞得上。**同一会话说 10 次的价值低于三个会话各说一次**，排序按会话数优先。
 
 ## 五道闸
 
@@ -31,7 +46,7 @@ node ~/.dsh/skills/wiser/scripts/wiser.mjs freeze <skill 目录> --note "这一�
 
 ## 只沉淀用户想要的
 
-- **两遍法则**：同一做法用户实际做过、或纠正过 agent **≥2 次**才立草稿。agent 自己觉得好用不算，写进 skill 就是替用户做决定。
+- **两遍法则**：同一做法用户实际做过、或纠正过 agent **≥2 次**才立草稿。agent 自己觉得好用不算，写进 skill 就是替用户做决定。次数从会话记录里数，不靠回忆——`import.mjs --workspace <目录>` 给的就是这个数，跨 agent 合并计数。
 - **一条流程一个 skill**：狭义的才叫 superpower。写「导出备份并校验」不写「数据库」；写「中文后台表格页」不写「界面设计」。
 - **大词黑名单**：description 出现 通用 / 所有场景 / 各种场景 / 全流程 / 一站式 / 最佳实践 判 `narrow-one-flow` 失败。只判 description：正文里的大词常是判据本身（「界面里不允许任何段落」），不能当广度证据。
 - **不收不属于流程的**：用户的口味偏好、项目专属路径、一次性的参数，不进 skill，进项目 `AGENTS.md`。
@@ -53,7 +68,7 @@ Baby 状态就留在本地草稿，不进 `~/.dsh/skills`；四缺一不发布�
 
 ## 五步
 
-收语料 → 抽约束 → 建资产 → 写检测器 → 双跑盲评。细节与语料来源见 [蒸馏五步](references/distill.md)；判据怎么分级、什么不能当判据见 [判据范式](references/paradigm.md)；哪条管道是从 TeamSkill 拿的、哪些故意没拿见 [同源说明](references/teamskill.md)。
+收语料（`import.mjs` 数次数）→ 抽约束 → 建资产 → 写检测器 → 双跑盲评。细节与语料来源见 [蒸馏五步](references/distill.md)；判据怎么分级、什么不能当判据见 [判据范式](references/paradigm.md)；哪条管道是从 TeamSkill 拿的、哪些故意没拿见 [同源说明](references/teamskill.md)。
 
 ## 反模式
 
