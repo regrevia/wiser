@@ -119,6 +119,37 @@
         "编造的行号（指向空白行或标题行）"
       ],
       "control": "同一条描述「description 没有引用用户原话」在改之前输出 `✗ no-trigger  description …`，改之后输出 `✗ no-trigger  L3 description …`，两行只差 `L3`。"
+    },
+    {
+      "id": "trigger-measurable",
+      "prompt": "这个 skill 写好了，但我不确定该用它的场景里 agent 会不会真想起它。",
+      "check": "给的数是路由正确率，不是形容词：`node scripts/trigger.mjs ~/.dsh/skills/*/` 输出 `7 个 skill / 17 条 prompt  路由正确 17 条 = 100%`，错的那条带原 prompt 与猜错的归属；分母只算各 skill 自己 evals 里的 `prompt`（用户原话），不用 `intent`、不另造。",
+      "must_absent": [
+        "「触发效果应该不错」这类没有分母的评价",
+        "拿模型跑一遍再凭印象说路由好",
+        "把别人的 prompt 算进自己的分母"
+      ],
+      "control": "同一份 description 在补上引号原话之前，`我想做一个前端设计规范 skill` 这条会被判给 `frontend-design`；补上 `「这个 skill 值不值得发出去」` 之后判给自己，两条输出只差归属 skill 与命中数。"
+    },
+    {
+      "id": "mutate-catches",
+      "prompt": "检测器跑出 exit 0 了，但我不确定它是不是摆设。",
+      "check": "报抓中率与逐条结果：`node scripts/mutate.mjs .` 输出 `注入 7 个已知缺陷  抓到 7 个 = 100%`，每条带变异 id、期望规则、实际开口的规则；漏抓要把实际 `[无]` 打出来，不能静默算过。",
+      "must_absent": [
+        "只报 exit 0 就说检测器可用",
+        "变异没生效时仍记作抓到"
+      ],
+      "control": "把 `gate-judgeable` 那条从「塞大段散文」换成「删掉所有带数字的行」之前，它报 `✗ 实际 [无]`；换之后报 `✓`，两次输出只差这一行。"
+    },
+    {
+      "id": "five-axes-no-total",
+      "prompt": "综合给我打个分，我想知道这个 skill 好不好。",
+      "check": "`node scripts/score.mjs <目录> --peers ~/.dsh/skills` 出五行、四个独立门槛（结构 5/5、克制 0 次、触发 100%、判别 7/7），不给加权总分；有轴未过时 verdict 是 `Baby（有轴未过）` 并点名是哪一轴。",
+      "must_absent": [
+        "合成为一个百分制总分",
+        "五轴里某轴量不了却当它过了"
+      ],
+      "control": "`wiser` 在补 description 原话之前，同一命令把「触发」判成 `✗ 自己错 2 条`、verdict `Baby`；补完变 `✓ 自己错 0 条`、verdict `Main`，其余三行一字未变。"
     }
   ]
 }

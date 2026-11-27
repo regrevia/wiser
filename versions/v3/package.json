@@ -1,0 +1,41 @@
+{
+  "name": "dsh-skill-wiser",
+  "version": "1.2.0",
+  "description": "把一条真实做过的流程沉淀成窄 skill，并用五道闸判定它够不够格发布",
+  "type": "module",
+  "bin": {
+    "wiser": "./scripts/wiser.mjs",
+    "wiser-measure": "./scripts/measure.mjs",
+    "wiser-import": "./scripts/import.mjs",
+    "wiser-score": "./scripts/score.mjs",
+    "wiser-trigger": "./scripts/trigger.mjs",
+    "wiser-mutate": "./scripts/mutate.mjs",
+    "wiser-effect": "./scripts/effect.mjs"
+  },
+  "files": [
+    "SKILL.md",
+    "scripts/",
+    "references/",
+    "evidence/report.md"
+  ],
+  "scripts": {
+    "audit": "node scripts/wiser.mjs audit .",
+    "measure": "node scripts/measure.mjs ."
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "dsh",
+    "skill",
+    "claude-skill",
+    "constraints",
+    "eval"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/regrevia/wiser.git"
+  },
+  "author": "regrevia"
+}

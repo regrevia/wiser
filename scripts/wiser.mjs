@@ -192,7 +192,7 @@ const lines = body.split('\n').filter((l) => l.trim() && !l.startsWith('#') && !
 const quant = lines.filter((l) => QUANT.test(l));
 const ratio = lines.length ? quant.length / lines.length : 0;
 const judgeable = (quant.length >= 5 && ratio >= 0.2) || quant.length >= 8;
-const judgeableDetail = `${quant.length} 条可判判据 / ${lines.length} 行正文 = ${(ratio * 100).toFixed(0)}%（门槛：≥8 条，或 ≥5 条且 ≥20%）`;
+const judgeableDetail = `${quant.length} 条可判判据 / ${lines.length} 行正文 = ${(ratio * 100).toFixed(0)}%（门槛：≥8 条，或 ≥5 条且 ≥20%）${judgeable && ratio < 0.2 ? '，走条数线' : ''}`;
 
 // 3. 资产可枚举：references|library|assets 里的文件，或正文指向的真实文件
 const assetDirs = ['references', 'reference', 'library', 'assets'].filter(has);

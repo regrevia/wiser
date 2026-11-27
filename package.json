@@ -1,12 +1,16 @@
 {
   "name": "dsh-skill-wiser",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "把一条真实做过的流程沉淀成窄 skill，并用五道闸判定它够不够格发布",
   "type": "module",
   "bin": {
-    "wiser": "scripts/wiser.mjs",
-    "wiser-measure": "scripts/measure.mjs",
-    "wiser-import": "scripts/import.mjs"
+    "wiser": "./scripts/wiser.mjs",
+    "wiser-measure": "./scripts/measure.mjs",
+    "wiser-import": "./scripts/import.mjs",
+    "wiser-score": "./scripts/score.mjs",
+    "wiser-trigger": "./scripts/trigger.mjs",
+    "wiser-mutate": "./scripts/mutate.mjs",
+    "wiser-effect": "./scripts/effect.mjs"
   },
   "files": [
     "SKILL.md",

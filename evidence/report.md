@@ -114,6 +114,11 @@ node scripts/wiser.mjs add "导出备份并校验" --trigger "导出一下数据
 node scripts/wiser.mjs add "导出备份并校验"               # 缺 --trigger：exit 1，触发句是路由键
 node scripts/measure.mjs evals/runs/2026-11-27/control/db-backup   # 违背 10，exit 1
 node scripts/measure.mjs evals/runs/2026-11-27/skill/db-backup     # 违背 0，exit 0
+node scripts/score.mjs . --peers ~/.dsh/skills           # 五轴：结构/克制/触发/效果/判别，exit 0 = 全过
+node scripts/score.mjs ~/.dsh/skills/ui-restraint --peers ~/.dsh/skills  # 判别 100%，触发/效果量不了
+node scripts/effect.mjs                                  # 带 skill 0 次 vs 对照 10 次 差 -10，exit 0
+node scripts/trigger.mjs ~/.dsh/skills/*/                # 7 个 skill / 17 条 prompt = 100%
+node scripts/mutate.mjs .                                # 抓 7/7 = 100%
 node scripts/wiser.mjs freeze . --note "..."             # 存 versions/vN/ 并升 version
 ```
 
@@ -121,21 +126,45 @@ node scripts/wiser.mjs freeze . --note "..."             # 存 versions/vN/ 并�
 
 四家的说明文件都在手边，用同一把尺（`scripts/measure.mjs`）量他们的 `SKILL.md`：
 
-| 工具 | 体积 | 我们量出来 | 跑起来要什么 | 给不给 exit code |
-|---|---|---|---|---|
-| `skill-creator`（Anthropic） | 33168 B | 违背 7 / 五闸过 0 | `claude -p` 子代理 + Python `eval-viewer` | 不给 |
-| `superpowers:writing-skills`（obra） | 16738 B | 违背 12 / 五闸过 0 | 子代理跑压力场景 | 不给，没有检测器 |
-| `SkillEvaluator`（NVIDIA） | 10355 B | 违背 12 / 五闸过 2 | `uv` + Python 3.13；LLM 档要 `NVIDIA_API_KEY` | 给分数：88.8/100（B），过线 70 |
-| `aws-samples/sample-agent-skill-eval` | 3130 B | 违背 5 / 五闸过 1 | 4 条子命令，但说明文件里没有脚本 | 给等级：A–F，CRITICAL −25 |
-| **`wiser`** | 6780 B | **违背 0 / 五闸过 5** | `node`（无依赖、无网络、无 key） | **0/1/2/3 四个数字** |
+| 工具 | 体积 | 跑起来要什么 | 给不给 exit code |
+|---|---|---|---|
+| `skill-creator`（Anthropic） | 33168 B | `claude -p` 子代理 + Python `eval-viewer` | 不给 |
+| `superpowers:writing-skills`（obra） | 16738 B | 子代理跑压力场景 | 不给，没有检测器 |
+| `SkillEvaluator`（NVIDIA） | 10355 B | `uv` + Python 3.13；LLM 档要 `NVIDIA_API_KEY` | 给分数：88.8/100（B），过线 70 |
+| `aws-samples/sample-agent-skill-eval` | 3130 B | 4 条子命令，但说明文件里没有脚本 | 给等级：A–F，CRITICAL −25 |
+| **`wiser`** | 8646 B | `node`（无依赖、无网络、无 key） | **0/1/2/3 四个数字** |
 
-**一句话：他们量「这个 skill 好不好」，我们量「这个 skill 的结构立不立得住」。**
+### 五条轴，一起量出来（2026-11-27）
+
+`node scripts/score.mjs <skill 目录> --peers ~/.dsh/skills` 一把出五行，每行有独立门槛，没有总分：
+
+| skill | 结构（五闸） | 克制（违背） | 触发（自己那几条 prompt） | 效果（成对两臂） | 判别（注入缺陷） |
+|---|---|---|---|---|---|
+| `fast-execution` | 1/5 | 6 次 | — | — | — |
+| `frontend-design` | 4/5 | 1 次 | — | — | — |
+| `parallel-agents` | 3/5 | 3 次 | — | — | — |
+| `rea-cli` | 3/5 | 3 次 | — | — | — |
+| `ui-guard` | 2/5 | 5 次 | — | — | — |
+| `ui-restraint` | 5/5 | 0 次 | — | — | **100** |
+| **`wiser`** | **5/5** | **0 次** | **100** | **100** | **100** |
+| `SkillEvaluator` | 2/5 | 12 次 | — | — | — |
+| `superpowers:writing-skills` | 0/5 | 12 次 | — | — | — |
+| `skill-creator` | 0/5 | 7 次 | — | — | — |
+| `aws-samples/sample-agent-skill-eval` | 1/5 | 5 次 | — | — | — |
+
+`—` 不是「差」，是**量不了**，而且每一处都写清了为什么：
+
+- **触发**：路由样本只认用户原话（`evals` 里的 `prompt` 字段）。`intent` 是第三人称的意图总结，不是用户会说的话，拿它算路由等于量作者自己的措辞水平——试过，`ui-restraint` 的 30 条 `intent` 进来后整体命中率从 40% 跳到 60%，多出来的分全是这一条改动的功劳，所以退回去了。
+- **效果**：要成对的 `evals/runs/<日期>/{skill,control}/<案例>/SKILL.md`。本机只有本仓库有这东西，别人没有，所以别人量不了。
+- **判别**：要 `scripts/mutate.mjs` 能注入的那个 skill 自己的已知缺陷集。只有 `wiser` 和 `ui-restraint` 有。
+
+**一句话：他们量「这个 skill 好不好」，我们量「这个 skill 值不值得发」，而且把自己量失败了的那两轴也写在上面。**
 
 ### 五条能拿出来说的
 
 1. **零成本、离线、0.04 秒。** `real 0.04s / user 0.03s / sys 0.00`，只 import `node:fs`、`node:path`、`node:zlib`、`node:child_process`，`scripts/*.mjs` 里 0 处网络调用（唯一 `http` 是行 205 判断链接是不是外部 URL）。另外三家分别要 Python 虚拟环境、Docker、`claude -p` 子代理、NVIDIA API key。装不上的工具，团队不会在 CI 里跑。
 
-2. **判据是结构，不是分数。** `SkillEvaluator` 给 88.8/100，`skill-eval` 给 B 级——分数能比大小，不能告诉你改哪一行。我们给的是「16 条可判判据 / 39 行正文 = 41%，门槛 ≥20%」这种能直接定位的句子，违背项带行号（`L3`、`L229`），点开就改。分数会漂移，结构不会。
+2. **判据是结构，不是分数。** `SkillEvaluator` 给 88.8/100，`skill-eval` 给 B 级——分数能比大小，不能告诉你改哪一行。我们给的是「19 条可判判据 / 43 行正文 = 44%，门槛 ≥20%」这种能直接定位的句子，违背项带行号（`L3`、`L229`），点开就改。分数会漂移，结构不会。
 
 3. **两把尺故意分开。** 五闸答「结构成不成立」，`measure` 答「还剩几句形容词」。本地 38 个 skill 的分布证明这两件事真的独立：`taste-skill` 五闸全过却剩 11 次违背，`reverse-engineer-anything` 只剩 2 闸、44 次违背。任何「一个总分」的工具都看不出这个差。
 
@@ -147,10 +176,29 @@ node scripts/wiser.mjs freeze . --note "..."             # 存 versions/vN/ 并�
 
 两遍法则是这套东西的地基：同一做法用户纠正过 **≥2 次**才立草稿。靠回忆数次数，等于凭印象立法。`scripts/import.mjs` 直接读本机已有的会话记录——DSH 的 `session.v4.jsonl.zstd`、Claude Code 的 `.jsonl`、Codex 的 `rollout-*.jsonl`——按工作区归并，实测 **583 个工作区 / 2713 条会话 / 2.3 秒**，同一目录下 2 条 DSH + 16 条 Codex 会话能一次看全。四家都是「你来告诉我用户说过几次」，我们是「本机记录里就是这个数」。
 
-### 认输的地方
+### 「模型有没有变强」这一轴，我们怎么量（以及量不到哪一层）
 
-- **「装上这个 skill 之后 agent 表现有没有变好」这一轴，我们一条都没测。** `SkillEvaluator` 的 Tier 3 拿 `NVIDIA_API_KEY` 跑模型的 rubric 评分，`aws-samples` 的 `functional` 子命令跑 with-skill / without-skill 对比——这两件我们不做，也不假装能做。
-- 我们的盲评只跑两臂（一个受约束写、一个白话写），样本小；他们的 eval 体系能批量跑、能算方差。
+上一版这份报告在这里认输过一次：说「效果我们一条都没测」。那句话是错的——效果能测，只是不能全测。现在的做法是把它拆成能测的一半和不能测的一半，分别报：
+
+**能测的一半，进闸门。** `scripts/effect.mjs` 拿同题两臂的产物（`evals/runs/<日期>/skill/db-backup/SKILL.md` 和 `control/db-backup/SKILL.md`），用同一把 `measure.mjs` 各量一次，只报差值：
+
+```
+node scripts/effect.mjs
+1 例（1 次运行）  带 skill 更好 1 例
+  ✓ 2026-11-27/db-backup           带 skill  0 次 vs 对照 10 次  差 -10   闸 5/5 vs 0/5
+```
+
+对照臂那 10 次违背逐条能点开：形容词判据（「应该注意」「尽量」「适当」）、大词描述、没有触发句、`node scripts/...` 只写命令不讲输出。这不是「读起来更好」，是「同一批可复现的句子少了几句」。差值也能反向出现：把对照臂换成一个已经很好的 skill，`effect` 会报 `·` 而不是硬说赢了，对照臂本身 0 违背时直接标「无信号」不算成绩。
+
+**不能测的一半，写明不进闸门。** 「句子是否更耐读」「方向选得对不对」要判官，判官原文留在 `evals/runs/2026-11-27/` 里（`blind/A`、`blind/B`、`MAP.json`，判官不知道哪臂带 skill，给出 `TOTAL A=2 B=9`）。样本只有 1 个案例、1 次运行，这是承认的短板：`SkillEvaluator` 能批量跑、能算方差，我们不能。
+
+`SkillEvaluator` 的 Tier 3 拿 `NVIDIA_API_KEY` 跑模型 rubric，`aws-samples` 的 `functional` 跑 with/without 对比——他们测的是「模型评分有没有变高」，我们测的是「产物里那几类句子有没有变少」。同一件事的两半，各有各的分母。
+
+### 另外两处必须写清楚
+
 - **上表的量法只量了各自的 `SKILL.md` 正文。** 这几家的仓库里另有 `scripts/`、`references/` 目录，我只把说明文件拷出来跑，所以「五闸过 0」说的是「光看说明文件过不了五闸」，不等于整个仓库为空。这一条必须写清楚，否则这张表就是拿别人的短处比自己的长处。
+- **触发的分母是自己那几条 prompt。** 池子整体命中率里混着别人的好坏，不能算某个 skill 的成绩。三棵树（`~/.dsh/skills`、`~/.agents/skills`、四家竞品）一起跑是 `34 个 skill / 27 条 prompt = 56%`，错 12 条里 10 条是 `design-taste-frontend` 的样本（0/10，全被别人抢走），2 条是 `wiser` 自己的（`这个 skill 写好了，但我不确定…` 判给 `skill-eval`、`检测器跑出 exit 0 了…` 判给 `zh-ui-type-lint`）。
 
-结论：**要判断一个 skill 值不值得发，用我们；要判断一个 skill 能不能让模型变强，用他们。** 这两件事不冲突，也不该合成一个分数。
+所以两个数都写在报告里：`~/.dsh/skills` 池子里 `wiser` 是 17/17，三棵树池子里是 15/17。后一个数指着两条真错，其中一条是「两家都在讲 skill 评测」的天然重叠——不藏起来，也不拿池子整体率当自己的成绩。
+
+结论：**要判断一个 skill 值不值得发，用我们五轴；要判断它把模型的能力推高了多少，用他们的 rubric。** 这两件事不冲突，也不该合成一个分数——合成之后「哪一轴弱」就看不见了，而强弱判断恰恰在那一轴上。

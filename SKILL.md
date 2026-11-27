@@ -1,7 +1,7 @@
 ---
 name: wiser
-description: 把本机真实做过的一条流程沉淀成窄 skill（一个 skill 只装一条流程），并判定它够不够格发布。用于「以后都按这个来」「同一个做法我已经教过第三次」「把这次的流程沉淀下来」「这个 skill 值不值得发出去」。
-version: v2
+description: 把本机真实做过的一条流程沉淀成窄 skill（一个 skill 只装一条流程），并判定它够不够格发布。用于「以后都按这个来」「同一个做法我已经教过第三次」「把这次的流程沉淀下来」「这个 skill 值不值得发出去」「哪些事我说过两次以上」「这条判据怎么变成可执行的」「把 v1 更新一下」「违背项指到哪一行」。
+version: v3
 ---
 
 # wiser：约束沉淀器
@@ -15,10 +15,16 @@ node ~/.dsh/skills/wiser/scripts/import.mjs --workspace <目录> [--since 30d]  
 node ~/.dsh/skills/wiser/scripts/wiser.mjs audit <skill 目录>
 node ~/.dsh/skills/wiser/scripts/wiser.mjs add "<流程>" --trigger "用户原话" [--dir <目录> --write]
 node ~/.dsh/skills/wiser/scripts/measure.mjs <skill 目录>      # 违背条数，双跑两边用同一把尺
+node ~/.dsh/skills/wiser/scripts/score.mjs <skill 目录> --peers ~/.dsh/skills   # 五轴一起量
+node ~/.dsh/skills/wiser/scripts/effect.mjs               # 带 skill / 不带 skill 同题两臂，只报差值
 node ~/.dsh/skills/wiser/scripts/wiser.mjs freeze <skill 目录> --note "这一版改了什么"
 ```
 
-`audit` exit 0 = 五道全过可发布；1 = 差一两件（还能自己用，不能发）；2 = 个人笔记；3 = 路径下没有 SKILL.md（不是质量结论）。加 `--json` 给机器读。`measure` exit 0 = 0 次违背，1 = 逐条列出。`freeze` 把整份拷进 `versions/vN/` 再升 `version`，同一版本号不覆盖。
+五轴各自有门槛，不合成一个总分：**结构**五闸全过、**克制** 0 次违背、**触发**自己那几条 prompt 一条不错、**效果**成对两臂里每一例带 skill 都严格更好、**判别**注入的 7 个已知缺陷全抓到。合成总分会让「哪一轴弱」消失，而强弱判断恰恰在那一轴上。
+
+「带 skill 之后模型有没有变强」就在**效果**这一轴：`effect` 拿同题两臂的产物用同一把尺量，报 `带 skill 0 次 vs 对照 10 次 差 -10`。它不评「写得好不好看」——那要判官，判官原文留在 `evals/runs/<日期>/`；它量的是可复现的那部分：形容词、大词、欠触发、死链、不讲命令这几类是否真的少了。
+
+`audit` exit 0 = 五道全过可发布；1 = 差一两件（还能自己用，不能发）；2 = 个人笔记；3 = 路径下没有 SKILL.md（不是质量结论）。加 `--json` 给机器读。`measure` exit 0 = 0 次违背，1 = 逐条列出。`score` exit 0 = 五轴全过。`effect` exit 0 = 每一例都更强，1 = 有例没更好或没有成对产物。`trigger` 用每个 skill 自己 evals 里的 prompt 当「应该路由到它」的样本，按 description 词面 + 引号原话 + 「说的是 skill 本身」三种信号去猜归属 skill，猜错就是 description 没区分度。`mutate` 把 7 个已知缺陷逐个注进一个副本，看对应规则开不开口——检测器不报错不等于它有用。`freeze` 把整份拷进 `versions/vN/` 再升 `version`，同一版本号不覆盖。
 
 ## 会话从哪来
 
@@ -57,7 +63,7 @@ node ~/.dsh/skills/wiser/scripts/wiser.mjs freeze <skill 目录> --note "这一�
 
 1. 判据 ≥5 条带数字，每条写清 **触发条件 + 阈值 + 反例**
 2. 检测器跑得起来，`exit 0`，耗时 ≤5 秒
-3. 双跑盲评：同题两个新会话（±skill），**`measure` 违背数下降且盲评总分上升**，只满足一项不算；两边产物与判官原文留在 `evals/runs/<日期>/`
+3. 双跑盲评：同题两个新会话（±skill），**`measure` 违背数下降且盲评总分上升**，只满足一项不算；两边产物与判官原文留在 `evals/runs/<日期>/`。带 skill 的那一边必须同时满足 `score` 五轴门槛：结构、克制、效果、判别四条纯离线（`audit` 单次 0.04 秒、零网络依赖、`effect` 只读两臂正文），触发需要同类 skill 一起量；「句子是否更耐读」这一层要判官，不进闸门但结论留档
 4. 至少一次真实返工：按这个 skill 做出来的东西被退回过（用户或盲评判官都算），改对了，改法进了判据
 
 Baby 状态就留在本地草稿，不进 `~/.dsh/skills`；四缺一不发布，继续积累证据，不硬凑。
