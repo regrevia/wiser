@@ -118,19 +118,37 @@ wiser  4/5  Baby（差一件）
 - `lib/index.js`：`export const name = 'wiser-skill'`、`inject = ['skills']`，`apply(ctx)` 里 `ctx.skills.registerProvider(...)`，`list()`/`get()` 都带 `resourceBase: { kind: 'directory', path: ROOT }`，让 `scripts/`、`references/` 相对包根解析。
 - `package.json`：`"dsh": { "bundle": { "patch": "./cordis.patch.yml" }, "engines": { "dsh": ">=0.2.0-rc.2" } }`，`files` 加上 `lib/`、`cordis.patch.yml`。
 
-装上之后两侧都量一遍，`1.2.4` 的 tarball：
+装上之后量三处。先在空 profile 里按市场的安装命令装一遍：
 
 ```
-tar xzf w.tgz && node package/scripts/wiser.mjs audit package
+dsh plugin --profile wiser-verify add dsh-skill-wiser
++ dsh-skill-wiser ^1.2.4
+
+dsh --profile wiser-verify --dump-config | grep -A1 wiser
+- id: wiser-skill
+  name: dsh-skill-wiser
+```
+
+装进来的包自己还是 5/5：
+
+```
+cd ~/.dsh/profiles/wiser-verify/node_modules/dsh-skill-wiser && node scripts/wiser.mjs audit .
 wiser  5/5  Main（可发布）
-
-node -e 'import("./package/lib/index.js").then(async m => { const seen=[]; const warns=[];
-  await m.default.apply({ skills: { registerProvider: f => { const p = f(); return p.list().map(x => seen.push(x.name + " | resourceBase= " + x.resourceBase.path)) } },
-                          logger: { warn: w => warns.push(w) } });
-  console.log(seen.join("\n"), "warns", warns) })'
-wiser | resourceBase= /private/tmp/wi6/package/
-warns []
 ```
+
+最后挂真的 `SkillRegistry`（不是假的 `registerProvider`），跑一遍列和取：
+
+```
+const { Context } = await import('.../@deepseek-ai/cordis/lib/index.js')
+const app = new Context()
+app.plugin((await import('.../@deepseek-ai/dsh-skill/lib/index.js')).default)
+app.plugin(await import('./node_modules/dsh-skill-wiser/lib/index.js'))
+await app.skills.list({})   // wiser | bundled
+await app.skills.get('wiser')
+content bytes: 8200 | resourceBase: /Users/apple/.dsh/profiles/wiser-verify/node_modules/dsh-skill-wiser/
+```
+
+`rank` 在 `list()` 的结果里读不到，是注册表内部排序用的；`get()` 回来的 `content` 8200 字节不含 front-matter，`loadSkill()` 只留正文。
 
 降级路径也量了：包里没有 `SKILL.md` 时 `list()` 返回 `[]` 并打一条 warn，宿主没有 `skills` 服务时 `apply()` 只打 warn 不抛——两个都试过，都按设计退，不把宿主拖崩。
 
