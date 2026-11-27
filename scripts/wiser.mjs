@@ -124,9 +124,11 @@ if (cmd === 'freeze') {
   const vsDir = join(dir, 'versions');
   const outDir = join(vsDir, next);
   mkdirSync(outDir, { recursive: true });
-  // 只冻结内容，不冻结 versions/ 自己（否则每版都翻倍）
+  // 只冻结内容：versions/ 自己（每版翻倍）和 .git（把仓库塞进快照，体积翻十倍、
+  // 外层仓库还会当成子模块）都不是内容
+  const SKIP = new Set(['versions', '.git', 'node_modules']);
   for (const entry of readdirSync(dir)) {
-    if (entry === 'versions') continue;
+    if (SKIP.has(entry)) continue;
     const from = join(dir, entry);
     const to = join(outDir, entry);
     if (statSync(from).isDirectory()) cpSync(from, to, { recursive: true });

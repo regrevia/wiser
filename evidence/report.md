@@ -179,3 +179,12 @@ $ node scripts/import.mjs --workspace .../Desktop-work/Symate --since 90d
 2. **同一个会话说 10 次不等于两遍法则。** 排序改成会话数优先，`sessions >= 2` 或 `count >= 3 且带「以后/每次/必须/不要」类词` 才算候选。上面第 1 条落在 1 个会话 10 次，是同一轮里重复催促，不该立 skill。
 
 **为什么不做成通用解析库**：`list()` 与 `turns()` 两个方法就是全部接口，接第四个 agent 只加一个对象。目前没有能力替不存在的格式写适配器，写通用解析层只会猜。
+
+## 返工记录：freeze 把 .git 装进了快照（2026-11-27）
+
+冻结 v2 时 `git add` 报警：`adding embedded git repository: versions/v2`。查下来 `freeze` 只跳过 `versions/`，`.git` 被 `cpSync` 一起拷进快照——v1 建得早（那时还没 `git init`），所以一直没暴露。
+
+- **体积**：v2 快照 172K 变 2.4M，且每冻一版复制一次整个历史
+- **仓库**：外层 `git add` 把快照当子模块，克隆下来没有内容，回退能力等于没有
+
+改法：`SKIP = new Set(['versions', '.git', 'node_modules'])`。判据加进「冻结与回退」——**快照里只允许有内容，`.git` / `node_modules` / `versions` 三类不进**。重冻 v2：11 项 / 172K，`git ls-files versions/v2` 能列出每个文件。
