@@ -116,3 +116,28 @@ node scripts/measure.mjs evals/runs/2026-11-27/control/db-backup   # 违背 10�
 node scripts/measure.mjs evals/runs/2026-11-27/skill/db-backup     # 违背 0，exit 0
 node scripts/wiser.mjs freeze . --note "..."             # 存 versions/vN/ 并升 version
 ```
+
+## 与同类工具的差异（2026-11-27）
+
+同行里做得最完整的四家，逐个看它们测什么：
+
+| 工具 | 怎么判 | 需要什么才能跑 |
+|---|---|---|
+| [Anthropic `skill-creator`](https://github.com/anthropics/skills/blob/main/skills/skill-creator/SKILL.md)（33KB） | 跑 eval、`eval-viewer/generate_review.py` 出量化指标、按反馈重写 | Claude Code 会话 + 人工看报告 |
+| [obra `superpowers/writing-skills`](https://github.com/obra/superpowers/blob/main/skills/writing-skills/SKILL.md)（17KB） | 铁律「没有失败测试就不许写 skill」，压力场景带 subagent 跑 baseline | subagent 执行若干轮 |
+| [NVIDIA `SkillEvaluator`](https://github.com/syntax-syndicate/SkillEvaluator) | 三层：静态校验（SkillSpector + Gitleaks）→ 语义去重（embedding）→ 真机 agent 评测，70 分及格 | provider key、Docker 沙箱、uv、扫描器 |
+| [aws-samples `skill-eval`](https://github.com/aws-samples/sample-agent-skill-eval) | 审计 40% + 功能 40% + 触发 20% 加权成 A–F，CRITICAL −25 | 模型调用、with/without skill 双跑 |
+
+它们共同的前提是**有模型可用**：要么开 key，要么起容器，要么跑 subagent。这正是 wiser 不用抢的位置：
+
+**1. 零成本、离线、0.04 秒。** `audit` 实测 `real 0.04s`，只 import `node:fs` / `node:path` / `node:child_process`，脚本里 `fetch(` 与 `http` 出现 0 次。SkillEvaluator 的 Tier 1 为了扫描还得下载 pinned 的 SkillSpector 与 Gitleaks 二进制；wiser 的仓就是尺子，`git clone` 完立刻能判。CI 里当 pre-commit 用不会因为网络或配额断掉。
+
+**2. 判据是结构，不是分数。** A–F 与 88.8/100 这类综合分把「写了通用词」和「没有反例」压成同一个数字，改一处看不出来。wiser 输出的是可指认的行：`adjective L17 …命名尽量清晰`。同一个 skill 改完再跑，多的那条就是改动引入的。
+
+**3. 两把尺分开，因为它们在测两件事。** 五闸问结构成不成立，`measure` 问正文还剩几句形容词。本机 `taste-skill` 正好卡在**五闸 5/5、违背 11 次**——只有综合分的工具会把它判成高分通过。
+
+**4. 尺子自己可测。** 33 个本地 skill 跑出 0/1/2/3/5/6/7/11/44 九档，跨度写进证据；同行没有一个公布自家尺子的分布，无法知道它是不是二元开关。
+
+**5. 判定能被冻结。** `freeze` 把整版判据与反例存进 `versions/vN/`，发布后改阈值必须开新版本、旧版留着。上面四家都给不出「这一版当时是按什么标准过的」的回查。
+
+要承认的短处：**wiser 不判「这条 skill 真的帮到 agent 了吗」**。盲评那一步（±skill 双跑、判官打分）是人跟 agent 一起做的流程，wiser 只负责把分数与违背数放在同一把尺上，不代替那一步。SkillEvaluator Tier 3 与 `skill-eval` 的 functional 项在这件事上比 wiser 完整。

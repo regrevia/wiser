@@ -33,6 +33,10 @@ node ~/.dsh/skills/wiser/scripts/wiser.mjs freeze <skill 目录> --note "…"  #
 
 同一把尺在本机 33 个 skill 上跑出 0 / 1 / 2 / 3 / 5 / 6 / 7 / 11 / 44 九档违背数，跨度见报告，不是二元开关。
 
+## 和别的 skill 工具比
+
+同行（Anthropic `skill-creator`、obra `superpowers`、NVIDIA `SkillEvaluator`、`aws-samples/skill-eval`）要开 key、起容器或跑 subagent 才能判。wiser 不联网、不要 key，`audit` 0.04 秒跑完，判据是可指认的行号而不是综合分。代价是它不判「这条 skill 真的帮到 agent 了吗」——那一步留给人跑盲评。详见 [evidence/report.md](evidence/report.md) 末节。
+
 ## 安装到 DSH
 
 ```bash
