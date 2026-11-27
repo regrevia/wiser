@@ -1,0 +1,12 @@
+# Bundle 层：把 wiser 这条流程挂进 DSH 的技能目录
+#
+# 只有一行。它注册一个 skill provider，把本包根目录的 SKILL.md 变成会话里可调用的
+# `wiser` 技能（来源标 bundled，模型与人都能载入）；载入后 `node scripts/wiser.mjs ...`
+# 与 `references/*.md` 都相对本包根目录解析。
+#
+# 没有 Web 面板、没有 client 半边，所以 package.json 里只声明 dsh.bundle，不声明
+# dsh.client。技能文件按需从磁盘读，升级包之后要重载或重启才看得到新版本。
+- insert:
+    - id: wiser-skill
+      name: dsh-skill-wiser
+      config: {}

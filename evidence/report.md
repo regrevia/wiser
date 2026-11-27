@@ -115,7 +115,7 @@ wiser  4/5  Baby（差一件）
 `import.mjs` 一直得手打 `--workspace <长路径>`，打错了不报错、只是样本变了。现在是 `wiser.mjs import` 的子命令，不给 `--workspace` 就量当前目录，第二行打出 `工作区：<pwd>` 让人看见扫的是哪儿：
 
 ```
-node scripts/wiser.mjs import            # 工作区：/Users/apple/Desktop/.2026-new/wiser   命中 0 条
+node scripts/wiser.mjs import            # 工作区：<当前仓库>   命中 0 条
 node scripts/wiser.mjs import --workspace /private/tmp   # 命中 194 条
 node scripts/wiser.mjs import --list-workspaces          # 583 个工作区，多的 1039 条会话
 ```
@@ -145,7 +145,7 @@ node scripts/measure.mjs evals/runs/2026-11-27/skill/db-backup     # 违背 0，
 node scripts/score.mjs . --peers ~/.dsh/skills           # 五轴：结构/克制/触发/效果/判别，exit 0 = 全过
 node scripts/score.mjs ~/.dsh/skills/ui-restraint --peers ~/.dsh/skills  # 判别 100%，触发/效果量不了
 node scripts/effect.mjs                                  # 带 skill 0 次 vs 对照 10 次 差 -10，exit 0
-node scripts/trigger.mjs ~/.dsh/skills/*/                # 7 个 skill / 17 条 prompt = 100%
+node scripts/trigger.mjs ~/.dsh/skills/*/                # 6 个 skill / 19 条 prompt = 100%
 node scripts/mutate.mjs .                                # 抓 7/7 = 100%
 node scripts/wiser.mjs freeze . --note "..."             # 存 versions/vN/ 并升 version
 ```

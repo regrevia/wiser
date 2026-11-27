@@ -49,7 +49,11 @@ node scripts/import.mjs --session <会话 id> --from claude
 ## 安装到 DSH
 
 ```bash
+# 当插件装（注册成会话里可调用的 wiser 技能，模型和人写 /wiser 都能起）
+dsh plugin add dsh-skill-wiser
+
+# 或只要文件、要能直接改判据
 git clone https://github.com/regrevia/wiser.git ~/.dsh/skills/wiser
 ```
 
-或 `npm i -g dsh-skill-wiser` 后把仓库里的 `SKILL.md` 与 `scripts/` 放到位。
+插件那条路走 `package.json` 里的 `dsh.bundle` → `cordis.patch.yml`，注册一个 skill provider，把本包根目录的 `SKILL.md` 交给宿主；`node scripts/wiser.mjs ...` 与 `references/*.md` 都相对包根目录解析。技能正文按需从磁盘读，升级后要重载或重启才看到新版本。

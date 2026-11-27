@@ -123,7 +123,7 @@
     {
       "id": "trigger-measurable",
       "prompt": "这个 skill 写好了，但我不确定该用它的场景里 agent 会不会真想起它。",
-      "check": "给的数是路由正确率，不是形容词：`node scripts/trigger.mjs ~/.dsh/skills/*/` 输出 `7 个 skill / 17 条 prompt  路由正确 17 条 = 100%`，错的那条带原 prompt 与猜错的归属；分母只算各 skill 自己 evals 里的 `prompt`（用户原话），不用 `intent`、不另造。",
+      "check": "给的数是路由正确率，不是形容词：`node scripts/trigger.mjs ~/.dsh/skills/*/` 输出 `N 个 skill / M 条 prompt  路由正确 H 条 = P%`，错的那条带原 prompt 与猜错的归属；分母只算各 skill 自己 evals 里的 `prompt`（用户原话），不用 `intent`、不另造。池子大小随本机安装变化，N 和 M 每次抄现场的（2026-11-28 是 `6 个 skill / 19 条 prompt  路由正确 19 条 = 100%`），不写死；wiser 自己那一行是 `自己 19/19 中，错 0 条`。",
       "must_absent": [
         "「触发效果应该不错」这类没有分母的评价",
         "拿模型跑一遍再凭印象说路由好",

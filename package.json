@@ -1,8 +1,14 @@
 {
   "name": "dsh-skill-wiser",
-  "version": "1.2.3",
+  "version": "1.2.4",
   "description": "把一条真实做过的流程沉淀成窄 skill，并用五道闸判定它够不够格发布",
   "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    "./lib/index.js": "./lib/index.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
   "bin": {
     "wiser": "./scripts/wiser.mjs",
     "wiser-measure": "./scripts/measure.mjs",
@@ -13,24 +19,29 @@
     "wiser-effect": "./scripts/effect.mjs"
   },
   "files": [
+    "lib/",
     "SKILL.md",
     "scripts/",
     "references/",
     "evals/",
-    "evidence/report.md"
+    "evidence/report.md",
+    "cordis.patch.yml"
   ],
   "scripts": {
     "audit": "node scripts/wiser.mjs audit .",
     "measure": "node scripts/measure.mjs ."
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=20",
+    "dsh": ">=0.2.0-rc.2"
   },
   "keywords": [
     "dsh",
+    "dsh-plugin",
+    "dsh-skill",
     "skill",
-    "claude-skill",
-    "constraints",
+    "deepseek-harness",
+    "constraint",
     "eval"
   ],
   "license": "MIT",
@@ -38,5 +49,17 @@
     "type": "git",
     "url": "git+https://github.com/regrevia/wiser.git"
   },
-  "author": "regrevia"
+  "author": "regrevia",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "engines": {
+      "dsh": ">=0.2.0-rc.2"
+    }
+  },
+  "homepage": "https://github.com/regrevia/wiser#readme",
+  "bugs": {
+    "url": "https://github.com/regrevia/wiser/issues"
+  }
 }

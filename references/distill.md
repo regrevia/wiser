@@ -61,3 +61,11 @@ eval 目录里至少留 3 条，每条带对照字段（`control` / `baseline` /
 ## 发布之后
 
 批准即冻结。要改开新版本，旧版本留着可回退。每次真实返工（用户退回并改对的）都要回写进判据和 eval——这是 skill 变聪明的唯一来源，别浪费。
+
+### 两次返工实录
+
+**第一次：发出去的包自己不合格。** 1.2.0 进了 npm，装下来跑 `wiser audit` 只回 `4/5 Baby（差一件）`——`eval-blind` 卡在「没有 `evals/`」，`package.json` 的 `files` 白名单漏了这个目录。仓库里 5/5，装下来 4/5，差别就在「哪些文件真发出了」。改法不是改判据，是补 `files`、升 1.2.1、再加一条 eval 把这件事钉住：`published-self-audit` 要求 `npm i dsh-skill-wiser@<版本>` 之后 `audit` 必须回 `5/5 Main`。**从这次起，「5/5」必须说清是仓库声明还是装下来的 tarball，两者都要有干净证据。**
+
+**第二次：闸门绿着，读数却是空的。** 1.2.1 的 tarball 里，`score.mjs` 的触发轴打 `触发 —`，其余四轴全绿。原因是 `basename('dsh-skill-wiser')` 与 `owners[].name`（`wiser`）对不上，逐 owner 那行取到 `null`，`mine ? … : null` 就打成 `—`。修的是**身份来源**：`SKILL.md` front-matter 的 `name:` 说了算，目录名只当兜底。修完 `18/18`。教训：`—` 有两种，一种是「真没有自己的样本」，一种是「有样本但没认出来」，不打日志分不开——所以 `trigger.mjs` 现在把 `misses`、`owners` 一起吐出来。
+
+两次都用同一把尺重量，没换过判据。返工改的是产物和取数口径，不是把门槛降下来让自己过。

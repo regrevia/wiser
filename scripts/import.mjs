@@ -2,7 +2,7 @@
 // 从各家 agent 的会话记录里读出一个工作区的历史，找出「同一句话说过 ≥2 次」的流程候选。
 // 只读本地文件，不联网、不调模型。依赖：node >= 22（zstd 走 node:zlib）。
 import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
-import { join, basename, dirname } from 'node:path';
+import { join, basename } from 'node:path';
 import { homedir } from 'node:os';
 import { zstdDecompressSync, createZstdDecompress } from 'node:zlib';
 
@@ -146,7 +146,7 @@ const DSH = {
         } catch {
           continue;
         }
-        out.push({ agent: 'dsh', id: head.id ?? sd, file, cwd: head.cwd ?? null, at: head.createdAt ?? statSync(file).mtimeMs, head, file2: file });
+        out.push({ agent: 'dsh', id: head.id ?? sd, file, cwd: head.cwd ?? null, at: head.createdAt ?? statSync(file).mtimeMs, head });
       }
     }
     return out;
