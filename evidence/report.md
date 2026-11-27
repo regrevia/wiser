@@ -110,6 +110,32 @@ wiser  4/5  Baby（差一件）
 同一轮还抓到第二个：装上之后 `wiser-score node_modules/dsh-skill-wiser` 的 `触发` 读成 `—`，理由是「evals 里只有 intent 字段」——它明明有 18 条 `prompt`。原因是 `score.mjs` 和 `trigger.mjs` 两处都拿**目录名**当 skill 名，而 tarball 的目录是 `node_modules/dsh-skill-wiser`，`SKILL.md` 里的 `name:` 是 `wiser`，两边对不上就在池子里找不到自己。现在统一读 frontmatter 的 `name`（取不到才退回目录名），池子也按 name 去重——同一个 skill 换目录（仓库 / `~/.dsh/skills` / tarball）不再被算成三个。修完装下来的包 `触发 18/18`。
 
 
+## 声明 dsh.bundle，从「能下载」到「能装」（2026-11-28）
+
+前几版只有 `SKILL.md` 和 `scripts/`，`npm i` 装得到文件，但宿主没有任何东西去注册它——市场里的安装命令 `dsh plugin add dsh-skill-wiser` 装完是个空壳。市场投稿门槛也卡这里：`contributing.md` L88–113 要求仓库的 `package.json` 声明 `dsh.bundle`，只写 `dsh.client` 不算可安装。1.2.4 补上三件：
+
+- `cordis.patch.yml`：`- insert: [{ id: wiser-skill, name: dsh-skill-wiser }]`。`id` 是模块导出名，不是包名——和 `dsh-hematology-expert` 的 `id: hematology-expert-workbench` 同一个约定。
+- `lib/index.js`：`export const name = 'wiser-skill'`、`inject = ['skills']`，`apply(ctx)` 里 `ctx.skills.registerProvider(...)`，`list()`/`get()` 都带 `resourceBase: { kind: 'directory', path: ROOT }`，让 `scripts/`、`references/` 相对包根解析。
+- `package.json`：`"dsh": { "bundle": { "patch": "./cordis.patch.yml" }, "engines": { "dsh": ">=0.2.0-rc.2" } }`，`files` 加上 `lib/`、`cordis.patch.yml`。
+
+装上之后两侧都量一遍，`1.2.4` 的 tarball：
+
+```
+tar xzf w.tgz && node package/scripts/wiser.mjs audit package
+wiser  5/5  Main（可发布）
+
+node -e 'import("./package/lib/index.js").then(async m => { const seen=[]; const warns=[];
+  await m.default.apply({ skills: { registerProvider: f => { const p = f(); return p.list().map(x => seen.push(x.name + " | resourceBase= " + x.resourceBase.path)) } },
+                          logger: { warn: w => warns.push(w) } });
+  console.log(seen.join("\n"), "warns", warns) })'
+wiser | resourceBase= /private/tmp/wi6/package/
+warns []
+```
+
+降级路径也量了：包里没有 `SKILL.md` 时 `list()` 返回 `[]` 并打一条 warn，宿主没有 `skills` 服务时 `apply()` 只打 warn 不抛——两个都试过，都按设计退，不把宿主拖崩。
+
+**两个版本号是两条独立的轴。** `package.json` 是 npm 产物号，现在 `1.2.4`（registry 的 `dist-tags.latest` 就是它，tarball 实测 5/5）；`SKILL.md` front-matter 的 `version: v6` 是判据快照号，只有判据文字变了才动。改包装不改判据时，只动前者。
+
 ## import 有了子命令，也锁了作用域（2026-11-28）
 
 `import.mjs` 一直得手打 `--workspace <长路径>`，打错了不报错、只是样本变了。现在是 `wiser.mjs import` 的子命令，不给 `--workspace` 就量当前目录，第二行打出 `工作区：<pwd>` 让人看见扫的是哪儿：
@@ -194,7 +220,7 @@ node scripts/wiser.mjs freeze . --note "..."             # 存 versions/vN/ 并�
 
 2. **判据是结构，不是分数。** `SkillEvaluator` 给 88.8/100，`skill-eval` 给 B 级——分数能比大小，不能告诉你改哪一行。我们给的是「19 条可判判据 / 43 行正文 = 44%，门槛 ≥20%」这种能直接定位的句子，违背项带行号（`L3`、`L229`），点开就改。分数会漂移，结构不会。
 
-3. **两把尺故意分开。** 五闸答「结构成不成立」，`measure` 答「还剩几句形容词」。本地 38 个 skill 的分布证明这两件事真的独立：`taste-skill` 五闸全过却剩 11 次违背，`reverse-engineer-anything` 只剩 2 闸、44 次违背。任何「一个总分」的工具都看不出这个差。
+3. **两把尺故意分开。** 五闸答「结构成不成立」，`measure` 答「还剩几句形容词」。本地 30 个 skill（`~/.dsh/skills` 6 + `~/.agents/skills` 24）的分布证明这两件事真的独立：`taste-skill` 五闸全过却剩 11 次违背，`reverse-engineer-anything` 只剩 2 闸、44 次违背。任何「一个总分」的工具都看不出这个差。
 
 4. **尺子自己可测。** 我们量别人，也量自己，而且把两次量都写进这份报告。上面那张表里四家的数字就是用我们的尺量出来的——包括「量出来很难看」这件事也照写。用分数体系的工具，没人用别家的分数去量它自己。
 
@@ -225,8 +251,8 @@ node scripts/effect.mjs
 ### 另外两处必须写清楚
 
 - **上表的量法只量了各自的 `SKILL.md` 正文。** 这几家的仓库里另有 `scripts/`、`references/` 目录，我只把说明文件拷出来跑，所以「五闸过 0」说的是「光看说明文件过不了五闸」，不等于整个仓库为空。这一条必须写清楚，否则这张表就是拿别人的短处比自己的长处。
-- **触发的分母是自己那几条 prompt。** 池子整体命中率里混着别人的好坏，不能算某个 skill 的成绩。三棵树（`~/.dsh/skills`、`~/.agents/skills`、四家竞品）一起跑是 `34 个 skill / 27 条 prompt = 56%`，错 12 条里 10 条是 `design-taste-frontend` 的样本（0/10，全被别人抢走），2 条是 `wiser` 自己的（`这个 skill 写好了，但我不确定…` 判给 `skill-eval`、`检测器跑出 exit 0 了…` 判给 `zh-ui-type-lint`）。
+- **触发的分母是自己那几条 prompt。** 池子整体命中率里混着别人的好坏，不能算某个 skill 的成绩。两棵树（`~/.dsh/skills` 6 个、`~/.agents/skills` 24 个）一起跑是 `30 个 skill / 29 条 prompt = 17 条 = 59%`，错 12 条里 10 条是 `design-taste-frontend` 的样本（0/10，全被别人抢走），2 条是 `wiser` 自己的（`检测器跑出 exit 0 了，但我不确定它是不是摆设。` 判给 `zh-ui-type-lint`、`我想看看自己在这个项目里说过几次同样的话` 判给 `parallel-agents`）。池子成员会随本机装了哪些 skill 变，这里是 2026-11-28 的实际组成。
 
-所以两个数都写在报告里：`~/.dsh/skills` 池子里 `wiser` 是 17/17，三棵树池子里是 15/17。后一个数指着两条真错，其中一条是「两家都在讲 skill 评测」的天然重叠——不藏起来，也不拿池子整体率当自己的成绩。
+所以两个数都写在报告里：`~/.dsh/skills` 池子里 `wiser` 是 19/19 = 100%，两棵树的池子里是 17/19 = 89%。后一个数指着两条真错，一条是「检测器 stdout 与验收」跟中文排印检查器撞词，一条是「我说过几次同样的话」跟并行 agent 的会话扫描撞词——不藏起来，也不拿池子整体率当自己的成绩。
 
 结论：**要判断一个 skill 值不值得发，用我们五轴；要判断它把模型的能力推高了多少，用他们的 rubric。** 这两件事不冲突，也不该合成一个分数——合成之后「哪一轴弱」就看不见了，而强弱判断恰恰在那一轴上。
