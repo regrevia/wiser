@@ -107,6 +107,8 @@ wiser  4/5  Baby（差一件）
 
 `package.json` 的 `files` 少写了 `evals/`，五闸里 `eval-blind` 直接掉。这是把「本地过了」当「发出去也过」的代价，也是为什么这一项现在是一条 eval（`published-self-audit`）：`files` 里必须同时有 `SKILL.md`、`scripts/`、`references/`、`evals/`，装下来跑一遍才算发完。1.2.1 补上后，同一条命令回到 `5/5 Main（可发布）`。
 
+同一轮还抓到第二个：装上之后 `wiser-score node_modules/dsh-skill-wiser` 的 `触发` 读成 `—`，理由是「evals 里只有 intent 字段」——它明明有 18 条 `prompt`。原因是 `score.mjs` 和 `trigger.mjs` 两处都拿**目录名**当 skill 名，而 tarball 的目录是 `node_modules/dsh-skill-wiser`，`SKILL.md` 里的 `name:` 是 `wiser`，两边对不上就在池子里找不到自己。现在统一读 frontmatter 的 `name`（取不到才退回目录名），池子也按 name 去重——同一个 skill 换目录（仓库 / `~/.dsh/skills` / tarball）不再被算成三个。修完装下来的包 `触发 18/18`。
+
 
 ## 冻结
 

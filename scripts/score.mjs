@@ -5,7 +5,7 @@
 //   触发  该想起它的时候想不想得起来（trigger.mjs，需要同类 skill 一起量）
 //   判别  检测器抓不抓得住已知缺陷（mutate.mjs）
 // 五轴独立：合成一个分会让「哪一轴弱」消失，而强弱的判断恰恰在那一轴上。
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, dirname, basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -41,14 +41,21 @@ const measure = call('measure.mjs', [target, '--json']);
 // 轴 3：触发。把目标和同级目录放在一起量，看 prompt 会不会被别的 skill 抢走
 const pool = [target];
 // 同名目录是同一个 skill 的另一份拷贝（仓库 + ~/.dsh/skills 各一份），只算一次
+const skillName = (d) => {
+  try {
+    const head = readFileSync(join(d, 'SKILL.md'), 'utf8').split('\n---\n')[0];
+    return head.match(/^name:\s*(.+)$/m)?.[1]?.trim().replace(/^["']|["']$/g, '') || basename(resolve(d));
+  } catch { return basename(resolve(d)); }
+};
 const seen = new Set([resolve(target)]);
-const seenName = new Set([basename(resolve(target))]);
+// 同一个 skill 换目录（仓库 / ~/.dsh/skills / node_modules 里的 tarball）还是同一个，按 SKILL.md 的 name 去重
+const seenName = new Set([skillName(target)]);
 const addDir = (d) => {
   const r = resolve(d);
   // 同级目录里常包含目标自己：重复进来会把同一条 prompt 数两遍，命中率跟着变形
-  if (seen.has(r) || seenName.has(basename(r)) || !existsSync(join(r, 'SKILL.md'))) return;
+  if (seen.has(r) || !existsSync(join(r, 'SKILL.md')) || seenName.has(skillName(r))) return;
   seen.add(r);
-  seenName.add(basename(r));
+  seenName.add(skillName(r));
   pool.push(d);
 };
 if (peers && existsSync(peers)) {
@@ -57,7 +64,7 @@ if (peers && existsSync(peers)) {
   else for (const x of readdirSync(p)) { const d = join(p, x); if (statSync(d).isDirectory()) addDir(d); }
 }
 const trigger = pool.length > 1 ? call('trigger.mjs', [...pool, '--json']) : { code: null, json: null, text: '' };
-const selfName = basename(resolve(target));
+const selfName = skillName(target);
 // 池子整体命中率里有别人的分，只有「自己那些 prompt 全对」才是它的触发成绩
 const ownRow = trigger.json?.owners?.find((o) => o.name === selfName) ?? null;
 const mine = Boolean(ownRow && ownRow.samples > 0);
