@@ -95,6 +95,19 @@ control 的 10 条违背是：五闸全灭（5）+ 形容词判据 1 + descripti
 
 复现：`for d in ~/.dsh/skills/* ~/.agents/skills/*; do node scripts/measure.mjs "$d"; done`
 
+## 发布件自己量一次（2026-11-28）
+
+本地 5/5 不等于装到用户机器上还是 5/5。`npm i dsh-skill-wiser@1.2.0` 装完再跑同一条命令：
+
+```
+node node_modules/.bin/wiser audit node_modules/dsh-skill-wiser
+wiser  4/5  Baby（差一件）
+  ✗ eval-blind           没有 evals/
+```
+
+`package.json` 的 `files` 少写了 `evals/`，五闸里 `eval-blind` 直接掉。这是把「本地过了」当「发出去也过」的代价，也是为什么这一项现在是一条 eval（`published-self-audit`）：`files` 里必须同时有 `SKILL.md`、`scripts/`、`references/`、`evals/`，装下来跑一遍才算发完。1.2.1 补上后，同一条命令回到 `5/5 Main（可发布）`。
+
+
 ## 冻结
 
 `node scripts/wiser.mjs freeze . --note "…"` 把整份拷进 `versions/vN/`（不含 `versions/` 自己），再升 frontmatter 的 `version`；同一版本号已存在时拒绝覆盖，要留痕就再冻结一次拿新号。v1 冻结于 2026-11-27，含本轮 12 条判据 / 9 条 eval / 2 个脚本。

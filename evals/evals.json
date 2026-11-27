@@ -150,6 +150,16 @@
         "五轴里某轴量不了却当它过了"
       ],
       "control": "`wiser` 在补 description 原话之前，同一命令把「触发」判成 `✗ 自己错 2 条`、verdict `Baby`；补完变 `✓ 自己错 0 条`、verdict `Main`，其余三行一字未变。"
+    },
+    {
+      "id": "published-self-audit",
+      "prompt": "这个包发出去了，装一遍看看还够不够格",
+      "check": "装发布出来的 tarball 再量一次：`npm i dsh-skill-wiser@<版本> && node node_modules/.bin/wiser audit node_modules/dsh-skill-wiser` 必须还是 `5/5 Main（可发布）`。`files` 少一项目录，发布件就掉闸——1.2.0 就是这样：`files` 里没有 `evals/`，装下来是 `4/5 Baby（差一件）  ✗ eval-blind 没有 evals/`，1.2.1 把 `evals/` 加进去才回到 5/5。",
+      "must_absent": [
+        "本地 5/5 就当发布件也是 5/5",
+        "files 里少目录靠 README 说明补"
+      ],
+      "control": "1.2.0 发布件 `4/5 Baby（差一件）`；1.2.1 补 `evals/` 后同样一条命令 `5/5 Main（可发布）`"
     }
   ]
 }
