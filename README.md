@@ -31,6 +31,8 @@ node ~/.dsh/skills/wiser/scripts/wiser.mjs freeze <skill 目录> --note "…"  #
 
 [evidence/report.md](evidence/report.md) 里有双跑盲评记录（同一道题，带 skill 违背 0 次、盲评 9 分；不带 10 次、盲评 2 分）与一次真实返工。判据与反例冻结在 `versions/v1/`，发布后改阈值必须冻结新版本。
 
+同一把尺在本机 33 个 skill 上跑出 0 / 1 / 2 / 3 / 5 / 6 / 7 / 11 / 44 九档违背数，跨度见报告，不是二元开关。
+
 ## 安装到 DSH
 
 ```bash

@@ -1,6 +1,6 @@
 {
   "name": "dsh-skill-wiser",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "把一条真实做过的流程沉淀成窄 skill，并用五道闸判定它够不够格发布",
   "type": "module",
   "bin": {

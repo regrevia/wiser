@@ -75,6 +75,26 @@ control 的 10 条违背是：五闸全灭（5）+ 形容词判据 1 + descripti
 
 返工后重跑：`measure` 仍 0 违背，`node --check run.mjs` 通过，`audit` 仍 5/5。改法已回写进 `SKILL.md` 判据 3 的措辞与晋升第 4 条（「用户或盲评判官都算」）。
 
+## 尺子的跨度（2026-11-27）
+
+一把只会在 0 和 7 之间跳的尺子没法排序。本机 33 个 skill 全量跑一遍，违背数落在 0 / 1 / 2 / 3 / 5 / 6 / 7 / 11 / 44 九个档上，五闸过数在 0–5 之间连续分布：
+
+| 违背 | 五闸 | skill |
+|---|---|---|
+| 0 | 5 | `ui-restraint`、`wiser`（本仓库） |
+| 1 | 4 | `frontend-design` |
+| 2 | 3 | `zh-ui-type-lint` |
+| 3 | 3–4 | `impeccable`、`rea-cli`、`turnstile-spin` |
+| 5 | 2 | `cloudflare`、`web-perf`、`workers-best-practices`、`sandbox-next`、`ui-guard` 等 6 个 |
+| 6 | 1 | `envoy`、`wrangler`、`kwai`、`gsap-scrolltrigger` 等 8 个 |
+| 7 | 0–2 | `gsap-core`、`gsap-react`、`agents-sdk`、`nextjs-on-cloudflare` |
+| 11 | 5 | `taste-skill`（语料与数字最全，但正文有 11 处形容词判据——五闸全过不等于零违背，这是两把尺子分开的理由） |
+| 44 | 2 | `reverse-engineer-anything`（48KB 正文，判据密度高但形容词句多） |
+
+`taste-skill` 那一行说明两把尺测的不是同一件事：五闸问「结构上成不成立」，`measure` 问「正文里还有几句是形容词」。只有分数不带分成结构判断，只有结构判断看不见「应该注意」这类句子。
+
+复现：`for d in ~/.dsh/skills/* ~/.agents/skills/*; do node scripts/measure.mjs "$d"; done`
+
 ## 冻结
 
 `node scripts/wiser.mjs freeze . --note "…"` 把整份拷进 `versions/vN/`（不含 `versions/` 自己），再升 frontmatter 的 `version`；同一版本号已存在时拒绝覆盖，要留痕就再冻结一次拿新号。v1 冻结于 2026-11-27，含本轮 12 条判据 / 9 条 eval / 2 个脚本。
