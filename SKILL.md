@@ -52,7 +52,7 @@ node ~/.dsh/skills/wiser/scripts/wiser.mjs freeze <skill 目录> --note "这一�
 
 ## 只沉淀用户想要的
 
-- **两遍法则**：同一做法用户实际做过、或纠正过 agent **≥2 次**才立草稿。agent 自己觉得好用不算，写进 skill 就是替用户做决定。次数从会话记录里数，不靠回忆——`import.mjs --workspace <目录>` 给的就是这个数，跨 agent 合并计数。
+- **两遍法则**：同一做法用户实际做过、或纠正过 agent **≥2 次**才立草稿。agent 自己觉得好用不算，写进 skill 就是替用户做决定。次数从会话记录和已经落地的存点里数，不靠回忆——`import.mjs --workspace <目录>` 给前者，`--stores` 给后者，跨 agent 合并计数。
 - **一条流程一个 skill**：狭义的才叫 superpower。写「导出备份并校验」不写「数据库」；写「中文后台表格页」不写「界面设计」。
 - **大词黑名单**：description 出现 通用 / 所有场景 / 各种场景 / 全流程 / 一站式 / 最佳实践 判 `narrow-one-flow` 失败。只判 description：正文里的大词常是判据本身（「界面里不允许任何段落」），不能当广度证据。
 - **不收不属于流程的**：用户的口味偏好、项目专属路径、一次性的参数，不进 skill，进项目 `AGENTS.md`。

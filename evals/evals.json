@@ -170,6 +170,16 @@
         "省略工作区那行让人猜扫了哪儿"
       ],
       "control": "给 `--workspace /private/tmp` 时 `picked` 194 条、工作区打 `/private/tmp`；不给时 `picked 0`、工作区打当前目录"
+    },
+    {
+      "id": "stores-counted-once",
+      "prompt": "同样的 skill 我在几个 agent 里都装过，这算我教了几次？",
+      "check": "`node scripts/wiser.mjs import --stores` 只数真实存点，同一份文件被软链接进别的存点不算第二次：`.claude/skills` 里 7 个 symlink 指向 `.agents/skills`，输出必须写 `另有 7 个软链接进同一份文件，不重复计`，`--json` 里 `linked: 7` 且 `skill_total` 不含它们。以 `.` 开头的目录（`.backup-*`）不进统计，`shared` 只留真·两份文件的同名项。",
+      "must_absent": [
+        "把 symlink 当成第二次教会",
+        "把 .backup-* 备份目录算成一份 skill"
+      ],
+      "control": "只按目录数会得出 5 个存点 66 份、`shared` 7 个（gsap-* 三条被 symlink 撑成 3×）；按真实路径去重后是 58 份、`shared` 2 个（kwai / reverse-engineer-anything），`linked: 7`"
     }
   ]
 }

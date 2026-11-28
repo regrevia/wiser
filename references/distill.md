@@ -2,7 +2,7 @@
 
 从「用户做过的事」到「可发布的窄 skill」。前两步决定这个 skill 值不值得存在，后三步决定它能不能用。
 
-## 一 收语料（`scripts/import.mjs --workspace <目录>` 数次数，三家 agent 的记录合并计数，不靠回忆）
+## 一 收语料（`scripts/import.mjs --workspace <目录>` 数说过几次，`--stores` 数已经被写下来几次：同一个 skill 名躺进几个 agent 的存点、同一条规则写进几个 `AGENTS.md`。三家 agent 的记录合并计数，软链接不重复计，不靠回忆）
 
 只收用户真实做过、并且想再做的流程。合格的语料：
 

@@ -38,6 +38,7 @@ node ~/.dsh/skills/wiser/scripts/wiser.mjs freeze <skill 目录> --note "…"  #
 ```bash
 node scripts/import.mjs --workspace <目录>            # 或 --list-workspaces 看都有哪些工作区
 node scripts/import.mjs --session <会话 id> --from claude
+node scripts/import.mjs --stores                      # 同一件事被装进了几个 agent（软链接不重复计）
 ```
 
 读本机已有的会话记录，不联网、不调模型：DSH（`.jsonl.zstd`，只解首行拿 cwd）、Claude Code、Codex 三家合起来按工作区归类，把用户说过 ≥2 次的话挑出来。实测 583 个工作区 / 2713 条会话，2.3 秒。接第四个 agent 只写 `list()` 与 `turns()` 两个方法。

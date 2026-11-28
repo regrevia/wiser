@@ -17,10 +17,10 @@ const [cmd, target, ...rest] = process.argv.slice(2);
 const asJson = rest.includes('--json');
 
 if (cmd === 'import') {
-  // 目录作用域写死成「你正站的地方」：不给 --workspace/--session/--list-workspaces 就量 cwd，
+  // 目录作用域写死成「你正站的地方」：不给 --workspace/--session/--list-workspaces/--stores 就量 cwd，
   // 不让人靠记忆手打一条长路径，也不悄悄扫全盘。
   const scoped = [target, ...rest].filter((a) => typeof a === 'string');  // target 也是第一个旗标位
-  const hasScope = scoped.some((a) => /^--(workspace|session|list-workspaces|help)$/.test(a));
+  const hasScope = scoped.some((a) => /^--(workspace|session|list-workspaces|stores|help)$/.test(a));
   const argv = hasScope ? scoped : ['--workspace', process.cwd(), ...scoped];
   const r = spawnSync(process.execPath, [fileURLToPath(new URL('./import.mjs', import.meta.url)), ...argv], { stdio: 'inherit' });
   process.exit(r.status ?? 1);

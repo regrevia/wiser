@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // 从各家 agent 的会话记录里读出一个工作区的历史，找出「同一句话说过 ≥2 次」的流程候选。
 // 只读本地文件，不联网、不调模型。依赖：node >= 22（zstd 走 node:zlib）。
-import { readFileSync, existsSync, readdirSync, statSync } from 'node:fs';
-import { join, basename } from 'node:path';
+import { readFileSync, existsSync, readdirSync, statSync, realpathSync } from 'node:fs';
+import { join, basename, dirname } from 'node:path';
 import { homedir } from 'node:os';
 import { zstdDecompressSync, createZstdDecompress } from 'node:zlib';
 
@@ -166,6 +166,118 @@ const DSH = {
 
 const AGENTS = { claude: CLAUDE, codex: CODEX, dsh: DSH };
 
+// ── 别处已经落下来的东西 ──────────────────────────────────────────
+// 会话记录只证明「说过几次」，这两处证明「已经写下来过几次」：
+// 同一个 skill 名躺在三个 agent 的存点里，说明这件事被教会了三次；
+// 同一条规则写进两个 AGENTS.md，说明它已经被纠正过两次。
+
+const SKILL_STORES = [
+  ['.dsh', join(HOME, '.dsh', 'skills')],
+  ['.agents', join(HOME, '.agents', 'skills')],
+  ['.claude', join(HOME, '.claude', 'skills')],
+  ['.cursor', join(HOME, '.cursor', 'skills-cursor')],
+  ['.windsurf', join(HOME, '.codeium', 'windsurf', 'skills')],
+];
+
+const RULE_FILES = [
+  join(HOME, '.dsh', 'AGENTS.md'),
+  join(HOME, '.claude', 'CLAUDE.md'),
+  join(HOME, '.codex', 'AGENTS.md'),
+  join(HOME, '.cursor', 'rules'),
+  join(HOME, '.clinerules'),
+  join(HOME, '.codeium', 'windsurf', 'rules'),
+];
+
+const fmName = (file) => {
+  let head;
+  try {
+    head = readFileSync(file, 'utf8').slice(0, 2000);
+  } catch {
+    return null;
+  }
+  return head.match(/^name:\s*(.+)$/m)?.[1]?.trim().replace(/^["']|["']$/g, '') || basename(dirname(file));
+};
+
+// mdc 是 Cursor 的规则文件：front-matter 之后是正文，和 markdown 一样按行算
+const ruleLines = (file) => {
+  let raw;
+  try {
+    raw = readFileSync(file, 'utf8');
+  } catch {
+    return [];
+  }
+  return raw
+    .split('\n')
+    .map((l) => l.replace(/^\s*(?:[-*+]|\d+\.)\s+/, '').trim())
+    .filter((l) => l.length >= 12 && !l.startsWith('#') && !l.startsWith('---') && !/^[a-z-]+:\s/.test(l));
+};
+
+const listRuleFiles = () => {
+  const out = [];
+  for (const p of RULE_FILES) {
+    if (!existsSync(p)) continue;
+    if (statSync(p).isDirectory()) {
+      for (const e of readdirSync(p)) if (/\.(md|mdc)$/.test(e)) out.push(join(p, e));
+    } else out.push(p);
+  }
+  return out;
+};
+
+const real = (p) => {
+  try {
+    return realpathSync(p);
+  } catch {
+    return p;
+  }
+};
+
+const stores = () => {
+  const byStore = [];
+  const byName = new Map();
+  let linked = 0;
+  for (const [label, dir] of SKILL_STORES) {
+    if (!existsSync(dir)) continue;
+    const names = [];
+    for (const e of readdirSync(dir)) {
+      if (e.startsWith('.')) continue;  // .backup-* 这类残留在，不算一次「教过」
+      const f = join(dir, e, 'SKILL.md');
+      if (!existsSync(f)) continue;
+      const n = fmName(f);
+      const key = real(f);
+      const at = byName.get(n) ?? [];
+      // 软链接进同一个文件的（stow 式共享）不是第二次教会，只记一次
+      if (at.some((x) => x.key === key)) { linked += 1; continue; }
+      at.push({ label, key });
+      byName.set(n, at);
+      names.push(n);
+    }
+    byStore.push({ store: label, dir, skills: names.length, names });
+  }
+  const shared = [...byName.entries()]
+    .filter(([, where]) => where.length >= 2)
+    .map(([name, where]) => ({ name, stores: where.length, where: where.map((w) => w.label) }))
+    .sort((a, b) => b.stores - a.stores || a.name.localeCompare(b.name));
+
+  const files = listRuleFiles();
+  const byLine = new Map();
+  for (const f of files) {
+    for (const l of new Set(ruleLines(f))) byLine.set(l, [...(byLine.get(l) ?? []), basename(f)]);
+  }
+  const dupRules = [...byLine.entries()]
+    .filter(([, fs]) => fs.length >= 2)
+    .map(([line, fs]) => ({ line: line.slice(0, 160), files: fs }))
+    .sort((a, b) => b.files.length - a.files.length || a.line.length - b.line.length);
+
+  return {
+    stores: byStore,
+    skill_total: byStore.reduce((n, s) => n + s.skills, 0),
+    linked,
+    shared,
+    rule_files: files.map((f) => ({ file: f.replace(HOME + '/', ''), lines: ruleLines(f).length })),
+    dup_rules: dupRules,
+  };
+};
+
 // ── 归一化与筛选 ──────────────────────────────────────────────────
 
 const norm = (p) => (p ? p.replace(/\/+$/, '') : '');
@@ -233,9 +345,29 @@ const main = async () => {
   import.mjs --workspace <目录> [--from claude|codex|dsh|auto] [--since 30d] [--min 2] [--json]
   import.mjs --session <会话 id> [--json]
   import.mjs --list-workspaces [--json]
+  import.mjs --stores [--json]
 
-只读本地会话记录，不联网。找出「同一件事说过 ≥2 次」的流程候选。`);
+只读本地会话记录与 skill/规则存点，不联网。找出「同一件事说过 ≥2 次」的流程候选。`);
     process.exit(2);
+  }
+
+  if (flag('stores')) {
+    const st = stores();
+    if (flag('json')) return console.log(JSON.stringify(st, null, 2));
+    console.log(`skill 存点 ${st.stores.length} 个，共 ${st.skill_total} 份` + (st.linked ? `（另有 ${st.linked} 个软链接进同一份文件，不重复计）` : ''));
+    for (const s of [...st.stores].sort((a, b) => b.skills - a.skills)) console.log(`${String(s.skills).padStart(4)}  ${s.store}`);
+    if (st.shared.length) {
+      console.log(`\n跨存点同名 ${st.shared.length} 个（同一件事被教会了几次）：`);
+      for (const s of st.shared.slice(0, 15)) console.log(`${String(s.stores).padStart(2)}×  ${s.name.padEnd(28)} ${s.where.join(' / ')}`);
+    }
+    const big = st.rule_files.filter((f) => f.lines > 0).sort((a, b) => b.lines - a.lines);
+    console.log(`\n规则文件 ${st.rule_files.length} 个，有内容的 ${big.length} 个：`);
+    for (const f of big) console.log(`${String(f.lines).padStart(5)}  ${f.file}`);
+    if (st.dup_rules.length) {
+      console.log(`\n跨文件重复的规则句 ${st.dup_rules.length} 条：`);
+      for (const r of st.dup_rules.slice(0, 10)) console.log(`  [${r.files.join('+')}] ${r.line}`);
+    }
+    return;
   }
 
   const all = await load();

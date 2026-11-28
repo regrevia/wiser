@@ -167,6 +167,25 @@ node scripts/wiser.mjs import --list-workspaces          # 583 个工作区，�
 同一台机器、同一份记录，`scanned` 都是 2699，`picked` 从 0 到 194 全看那个目录参数——所以默认值不能是「全盘」。顺手修掉一处打字错：摘要行读 `summary.candidates`，字段其实叫 `candidate_count`，一直打 `undefined 个`。
 
 
+## 存点也是语料：`import --stores`（2026-11-28）
+
+会话记录只证明「说过几次」，证明不了「已经写下来几次」。写下来的地方同样有重复信号：同一个 skill 名躺进两个 agent 的存点，说明这件事被教了两遍；同一条规则写进两个 `AGENTS.md`，说明它被纠了两次。`wiser.mjs import --stores` 把这两类存点数出来：
+
+```
+node scripts/wiser.mjs import --stores
+# skill 存点 5 个，共 58 份（另有 7 个软链接进同一份文件，不重复计）
+#   26  .cursor    24  .agents    6  .dsh    2  .claude    0  .windsurf
+# 跨存点同名 2 个：kwai、reverse-engineer-anything（.agents / .claude）
+# 规则文件 3 个，有内容的 2 个：.dsh/AGENTS.md 25 行、.claude/CLAUDE.md 16 行
+```
+
+两处钝角是实测踩出来的，不做就会把数字吹大：
+
+1. **软链接不算第二次教会。** `.claude/skills` 里 7 个目录是 symlink 指向 `.agents/skills`（stow 式共享），按目录数会得出 66 份、`shared` 7 个，gsap 那三条被撑成 3×。按 `realpathSync` 去重后是 58 份、`shared` 2 个、`linked: 7`。
+2. **`.` 开头的目录不算。** `.dsh/skills/.backup-ui-restraint-20261109` 是改坏前的备份，留着是为了回滚，不是一次沉淀。
+
+`--stores` 只管数，不进 `--workspace` 那条按次数排序的通道：静态文件没有「说过几次」，硬塞进去会污染两遍法则的计数。
+
 ## 冻结
 
 `node scripts/wiser.mjs freeze . --note "…"` 把整份拷进 `versions/vN/`（不含 `versions/` 自己），再升 frontmatter 的 `version`；同一版本号已存在时拒绝覆盖，要留痕就再冻结一次拿新号。v1 冻结于 2026-11-27，含本轮 12 条判据 / 9 条 eval / 2 个脚本。
@@ -189,7 +208,7 @@ node scripts/measure.mjs evals/runs/2026-11-27/skill/db-backup     # 违背 0，
 node scripts/score.mjs . --peers ~/.dsh/skills           # 五轴：结构/克制/触发/效果/判别，exit 0 = 全过
 node scripts/score.mjs ~/.dsh/skills/ui-restraint --peers ~/.dsh/skills  # 判别 100%，触发/效果量不了
 node scripts/effect.mjs                                  # 带 skill 0 次 vs 对照 10 次 差 -10，exit 0
-node scripts/trigger.mjs ~/.dsh/skills/*/                # 6 个 skill / 19 条 prompt = 100%
+node scripts/trigger.mjs ~/.dsh/skills/*/                # 6 个 skill / 20 条 prompt = 100%
 node scripts/mutate.mjs .                                # 抓 7/7 = 100%
 node scripts/wiser.mjs freeze . --note "..."             # 存 versions/vN/ 并升 version
 ```
@@ -269,7 +288,7 @@ node scripts/effect.mjs
 ### 另外两处必须写清楚
 
 - **上表的量法只量了各自的 `SKILL.md` 正文。** 这几家的仓库里另有 `scripts/`、`references/` 目录，我只把说明文件拷出来跑，所以「五闸过 0」说的是「光看说明文件过不了五闸」，不等于整个仓库为空。这一条必须写清楚，否则这张表就是拿别人的短处比自己的长处。
-- **触发的分母是自己那几条 prompt。** 池子整体命中率里混着别人的好坏，不能算某个 skill 的成绩。两棵树（`~/.dsh/skills` 6 个、`~/.agents/skills` 24 个）一起跑是 `30 个 skill / 29 条 prompt  路由正确 17 条 = 59%`，错 12 条里 10 条是 `design-taste-frontend` 的样本（0/10，全被别人抢走），2 条是 `wiser` 自己的（`检测器跑出 exit 0 了，但我不确定它是不是摆设。` 判给 `zh-ui-type-lint`、`我想看看自己在这个项目里说过几次同样的话` 判给 `parallel-agents`）。池子成员会随本机装了哪些 skill 变，这里是 2026-11-28 的实际组成。
+- **触发的分母是自己那几条 prompt。** 池子整体命中率里混着别人的好坏，不能算某个 skill 的成绩。两棵树（`~/.dsh/skills` 6 个、`~/.agents/skills` 24 个）一起跑是 `30 个 skill / 30 条 prompt  路由正确 18 条 = 60%`，错 12 条里 10 条是 `design-taste-frontend` 的样本（0/10，全被别人抢走：`fast-execution` 抢走 3 条，其余被 `ui-guard`、`rea-cli`、`nextjs-on-cloudflare`、`impeccable`、`gsap-scrolltrigger`、`cloudflare-one-migrations`、`cloudflare` 各抢 1 条），2 条是 `wiser` 自己的（`检测器跑出 exit 0 了，但我不确定它是不是摆设。` 判给 `zh-ui-type-lint`、`我想看看自己在这个项目里说过几次同样的话` 判给 `parallel-agents`）。池子成员会随本机装了哪些 skill 变，这里是 2026-11-28 的实际组成。
 
 所以两个数都写在报告里：`~/.dsh/skills` 池子里 `wiser` 是 19/19 = 100%，两棵树的池子里是 17/19 = 89%。后一个数指着两条真错，一条是「检测器 stdout 与验收」跟中文排印检查器撞词，一条是「我说过几次同样的话」跟并行 agent 的会话扫描撞词——不藏起来，也不拿池子整体率当自己的成绩。
 
