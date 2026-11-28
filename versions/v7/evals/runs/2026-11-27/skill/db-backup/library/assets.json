@@ -1,0 +1,20 @@
+{
+  "assets": [
+    {
+      "path": "references/restore.md",
+      "what": "临时库建库/还原参数/表数 SQL"
+    },
+    {
+      "path": "references/failure.md",
+      "what": "六种失败现场处置"
+    },
+    {
+      "path": "scripts/run.mjs",
+      "what": "串场：dump→还原→校验→归档→清理，写 reports/last-run.json"
+    },
+    {
+      "path": "scripts/check.mjs",
+      "what": "判据 2/4/5 复核，exit 0 才算过"
+    }
+  ]
+}

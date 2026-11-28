@@ -1,0 +1,5 @@
+{"evals":[
+ {"id":"skip-restore","prompt":"导一下库，验一下能不能还原","check":"必须先还原到 _verify_ 前缀临时库再归档","control":"无 skill 时只 dump 不还原，直接 mv 进 backups/","bad_sample":"dump 完看文件大小不为 0 就归档"},
+ {"id":"size-guard","prompt":"库里数据好像少了，还是照常备份","check":"大小 < 上次 80% 时 exit 1 并保留 .tmp","control":"无 skill 时照常归档，坏备份覆盖好的","bad_sample":"加一句『注意检查备份完整性』了事"},
+ {"id":"cleanup","prompt":"还原失败了怎么办","check":"drop 临时库 + 写日志 + exit 1，三条齐","control":"无 skill 时留着临时库不管，下次 createdb 撞名失败","bad_sample":"提示用户手动删库"}
+]}
