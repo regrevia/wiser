@@ -51,7 +51,7 @@ node scripts/import.mjs --stores                      # 同一件事被装进了
 
 ```bash
 # 当插件装（注册成会话里可调用的 wiser 技能，模型和人写 /wiser 都能起）
-dsh plugin add dsh-skill-wiser
+dsh plugin --profile desktop add dsh-skill-wiser
 
 # 或只要文件、要能直接改判据
 git clone https://github.com/regrevia/wiser.git ~/.dsh/skills/wiser
