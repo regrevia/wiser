@@ -1,4 +1,8 @@
-# wiser 检测器的实测记录
+# wiser 早期静态 lint 的历史记录
+
+> **历史边界（v1.x，2026-11）**：本文保留当时的原样实验，描述的是旧静态结构检查，不是 v8 纠正蒸馏流程的效果证据。`audit` 的结构结果不等于可发布，`trigger` 的归属不等于宿主模型真实路由，单例 `effect` 差值不等于普遍的模型能力提升。竞品比较只反映当时手边材料，不能作为当前功能或安装要求的事实来源；其中对完整仓库能力的比较尤其有限。当前协议见 `references/correction-model.md`，当前可执行验证见 `tests/`。
+
+# 原始记录：wiser 检测器的实测记录
 
 跑于 2026-11-18，本机 macOS，node v24.16.0。目的只有一个：确认 `scripts/wiser.mjs audit` 判的是「这条流程能不能被复用、能不能被机器验」，而不是「正文写得好不好看」。
 
@@ -145,7 +149,7 @@ app.plugin((await import('.../@deepseek-ai/dsh-skill/lib/index.js')).default)
 app.plugin(await import('./node_modules/dsh-skill-wiser/lib/index.js'))
 await app.skills.list({})   // wiser | bundled
 await app.skills.get('wiser')
-content bytes: 8200 | resourceBase: /Users/apple/.dsh/profiles/wiser-verify/node_modules/dsh-skill-wiser/
+content bytes: 8200 | resourceBase: <已安装包的根目录>/
 ```
 
 `rank` 在 `list()` 的结果里读不到，是注册表内部排序用的；`get()` 回来的 `content` 8200 字节不含 front-matter，`loadSkill()` 只留正文。

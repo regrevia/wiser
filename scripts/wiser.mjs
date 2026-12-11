@@ -1,20 +1,31 @@
 #!/usr/bin/env node
 // wiser · 约束沉淀器：判一条流程沉淀得够不够格发布
 // 用法:
+//   node wiser.mjs distill [--workspace <目录> | --session <id>] [--out <私有目录>]
+//   node wiser.mjs promote --decision <json> --evidence <evidence.json> [--approved --write --out <目录>]
 //   node wiser.mjs audit <skill 目录> [--json]
 //   node wiser.mjs new <目录> <name>                生成骨架
 //   node wiser.mjs add "<流程>" [--trigger "原话"] [--dir <目录> --write]   从原话生 description
 //   node wiser.mjs freeze <技能目录> [--note "…"]     整份存进 versions/vN/ 并升 version
 //   node wiser.mjs import [--workspace <目录>] …      数本地会话记录里「同一件事说过 ≥2 次」的流程（不给 --workspace 就量当前目录）
-// exit: 0 五道全过（Main，可发布） / 1 差一两件（Baby，留本地） / 2 个人笔记 / 3 路径不对
+// exit: 0 五项静态结构声明齐全 / 1 部分齐全 / 2 少量匹配 / 3 路径不对（均非发布认证）
 
-import { readFileSync, readdirSync, statSync, existsSync, mkdirSync, writeFileSync, cpSync, copyFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync, existsSync, mkdirSync, mkdtempSync, writeFileSync, renameSync, rmSync } from 'node:fs';
 import { join, basename, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { copyTree } from '../lib/fs-tree.js';
 
 const [cmd, target, ...rest] = process.argv.slice(2);
 const asJson = rest.includes('--json');
+
+if (cmd === 'distill' || cmd === 'promote') {
+  const argv = [target, ...rest].filter((a) => typeof a === 'string');
+  const r = spawnSync(process.execPath, [
+    fileURLToPath(new URL(`./${cmd}.mjs`, import.meta.url)), ...argv,
+  ], { stdio: 'inherit' });
+  process.exit(r.status ?? 1);
+}
 
 if (cmd === 'import') {
   // 目录作用域写死成「你正站的地方」：不给 --workspace/--session/--list-workspaces/--stores 就量 cwd，
@@ -136,36 +147,45 @@ if (cmd === 'freeze') {
   const next = existsSync(join(dir, 'versions', cur)) ? `v${n + 1}` : cur;
   const vsDir = join(dir, 'versions');
   const outDir = join(vsDir, next);
-  mkdirSync(outDir, { recursive: true });
-  // 只冻结内容：versions/ 自己（每版翻倍）和 .git（把仓库塞进快照，体积翻十倍、
-  // 外层仓库还会当成子模块）都不是内容
-  const SKIP = new Set(['versions', '.git', 'node_modules']);
-  for (const entry of readdirSync(dir)) {
-    if (SKIP.has(entry)) continue;
-    const from = join(dir, entry);
-    const to = join(outDir, entry);
-    if (statSync(from).isDirectory()) cpSync(from, to, { recursive: true });
-    else copyFileSync(from, to);
+  mkdirSync(vsDir, { recursive: true });
+  // 先在同一文件系统内的临时目录完整复制，再原子改名。cp 失败时不能留下半个版本。
+  const stageDir = mkdtempSync(join(vsDir, `.staging-${next}-`));
+  try {
+    // 只冻结内容：versions/ 自己（每版翻倍）和 .git（把仓库塞进快照，体积翻十倍、
+    // 外层仓库还会当成子模块）都不是内容
+    const SKIP = new Set(['versions', '.git', 'node_modules']);
+    for (const entry of readdirSync(dir)) {
+      if (SKIP.has(entry)) continue;
+      const from = join(dir, entry);
+      const to = join(stageDir, entry);
+      copyTree(from, to);
+    }
+    writeFileSync(join(stageDir, 'FROZEN.md'), [
+      `# 冻结 ${next}`,
+      '',
+      `- 时间：${new Date().toISOString().slice(0, 19).replace('T', ' ')}`,
+      `- 来源：${dir}`,
+      `- 说明：${opt('--note') ?? '（未写）'}`,
+      '',
+      '这一版里的数字与反例不得事后修改。要改就冻结出新版本，旧版本留着可回退。',
+    ].join('\n') + '\n');
+    renameSync(stageDir, outDir);  // outDir 已存在才拒绝；已经复制好的旧版本不会被覆盖
+  } catch (error) {
+    rmSync(stageDir, { recursive: true, force: true });
+    console.error(`× 冻结 ${next} 未完成：${error.message}；临时副本已清理，原版本未修改`);
+    process.exit(1);
   }
-  writeFileSync(join(outDir, 'FROZEN.md'), [
-    `# 冻结 ${next}`,
-    '',
-    `- 时间：${new Date().toISOString().slice(0, 19).replace('T', ' ')}`,
-    `- 来源：${dir}`,
-    `- 说明：${opt('--note') ?? '（未写）'}`,
-    '',
-    '这一版里的数字与反例不得事后修改。要改就冻结出新版本，旧版本留着可回退。',
-  ].join('\n') + '\n');
-  writeFileSync(sp, /^version:/m.test(src)
+  const numbered = /^version:\s*(\S+)\s*$/m.test(src)
     ? src.replace(/^version:.*$/m, `version: ${next}`)
-    : src.replace(/^---\n([\s\S]*?)\n---/, (_m, fm) => `---\n${fm}\nversion: ${next}\n---`));
+    : src.replace(/^---\n([\s\S]*?)\n---/, (_m, fm) => `---\n${fm}\nversion: ${next}\n---`);
+  writeFileSync(sp, numbered);
   const files = readdirSync(outDir).length;
   console.log(`已冻结 ${next} → ${outDir}（${files} 项）；SKILL.md version: ${next}`);
   process.exit(0);
 }
 
 if (cmd !== 'audit' || !target) {
-  console.error('用法: wiser.mjs audit <skill 目录> [--json] / new <目录> <name> / add "<流程>" [--trigger "原话"] / freeze <技能目录> [--note "…"] / import [--workspace <目录>]');
+  console.error('用法: wiser.mjs distill [--workspace <目录> | --session <id>] [--out <私有目录>] / promote --decision <json> --evidence <json> [--approved --write --out <目录>] / audit <skill 目录> / new <目录> <name> / add "<流程>" [--trigger "原话"] / freeze <技能目录> [--note "…"] / import [--workspace <目录>]');
   process.exit(2);
 }
 
@@ -258,12 +278,13 @@ if (has('evals')) {
         meta = Array.isArray(j) ? {} : j;
       }
       evalCount = Math.max(evalCount, list.length);
-      if (list.length >= 3 && (meta.how_to_run || list.some((e) => CTRL.test(JSON.stringify(e))))) evalsOk = true;
+      if (list.length >= 3 && list.every((e) => e && typeof e.prompt === 'string'
+        && (typeof e.check === 'string' || typeof e.expect === 'string') && CTRL.test(JSON.stringify(e)))) evalsOk = true;
     } catch { /* 坏文件不算 */ }
   }
 }
 const evalDetail = evalsOk
-  ? `${evalCount} 条 eval，带对照字段`
+  ? `${evalCount} 条 eval，声明了 prompt、检查项与对照字段（未执行）`
   : has('evals') ? `有 evals/ 但不足 3 条或缺对照字段（现 ${evalCount} 条）` : '没有 evals/';
 
 const checks = [
@@ -275,7 +296,7 @@ const checks = [
 ];
 
 const pass = checks.filter((c) => c.ok).length;
-const verdict = pass === 5 ? 'Main（可发布）' : pass === 4 ? 'Baby（差一件）' : pass === 3 ? 'Baby（差两件）' : '个人笔记';
+const verdict = pass === 5 ? '结构声明齐全（非质量认证）' : pass >= 3 ? '结构声明不完整' : '仅少量匹配本规则';
 const exitCode = pass === 5 ? 0 : pass >= 3 ? 1 : 2;
 
 if (asJson) {

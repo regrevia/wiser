@@ -15,7 +15,7 @@ const argv = process.argv.slice(2);
 const asJson = argv.includes('--json');
 const peersIdx = argv.indexOf('--peers');
 const peers = peersIdx >= 0 ? argv[peersIdx + 1] : null;
-const target = argv.find((a, i) => !a.startsWith('--') && i !== peersIdx + 1);
+const target = argv.find((a, i) => !a.startsWith('--') && (peersIdx < 0 || i !== peersIdx + 1));
 
 if (!target) {
   console.error('用法: node scripts/score.mjs <skill 目录> [--peers <同级 skill 目录>] [--json]');
