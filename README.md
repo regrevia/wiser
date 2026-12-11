@@ -22,6 +22,13 @@ wiser 本身是一个 skill：Agent 负责判断纠正语义、归并同类偏�
 
 它不替宿主加载一个不存在的“pstack 运行时”。项目与偏好产物是 Markdown；可迁移 workflow 会写成标准的 `<目录>/<name>/SKILL.md`，是否填写实际加载目录由用户决定。
 
+## 装
+
+```sh
+dsh plugin --profile desktop add dsh-skill-wiser   # 桌面版
+dsh plugin --profile web add dsh-skill-wiser       # dsh web
+```
+
 ## 取出一个项目的纠正证据
 
 需要 Node `>=22.15`。运行开发版不需要安装依赖：
